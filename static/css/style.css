@@ -318,6 +318,83 @@ nav .logo:hover {
     background: #fff;
 }
 
+.pdf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+}
+
+.pdf-page-info {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.pdf-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pdf-ctrl-btn {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+    border-radius: 10px;
+}
+
+.pdf-zoom-label {
+    min-width: 3.2rem;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.pdf-canvas-container {
+    background: #1a1a1a;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px;
+}
+
+.pdf-loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.pdf-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: max-content;
+    min-width: 100%;
+    gap: 14px;
+}
+
+.pdf-page-wrapper {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    max-width: none;
+    margin: 0 auto;
+}
+
+.pdf-page-canvas {
+    display: block;
+}
+
 /* Priest Card Specifics */
 .priest-card {
     display: flex;
@@ -459,8 +536,17 @@ nav .logo:hover {
     }
     .hero h1 { font-size: 2.5rem; }
     .container { padding: 1.5rem; padding-bottom: 6rem; }
-    .guide-card { align-items: flex-start; }
-    .guide-card-action { display: none; }
+    .guide-card {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .guide-card-action {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 0.25rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
     .guide-viewer { min-height: 60vh; }
 }
 

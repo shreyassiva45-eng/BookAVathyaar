@@ -6,14 +6,206 @@
         <h1>Yajur Veda Yajnopaveetha Dharanam</h1>
         <p>DIY Pooja guide · Can be used anytime</p>
     </div>
-    <iframe
-        class="guide-viewer"
-        src="{{ url_for('static', filename='pdfs/yajur-veda-yajnopaveetha-dharanam.pdf') }}"
-        title="Yajur Veda Yajnopaveetha Dharanam PDF">
-    </iframe>
+
+    <div class="pdf-toolbar" role="toolbar" aria-label="PDF viewer controls">
+        <span id="pdf-page-info" class="pdf-page-info">Loading PDF...</span>
+        <div class="pdf-toolbar-actions">
+            <button type="button" class="btn btn-ghost pdf-ctrl-btn" id="pdf-zoom-out" title="Zoom Out" aria-label="Zoom Out">&minus;</button>
+            <span id="pdf-zoom-level" class="pdf-zoom-label">100%</span>
+            <button type="button" class="btn btn-ghost pdf-ctrl-btn" id="pdf-zoom-in" title="Zoom In" aria-label="Zoom In">+</button>
+            <a class="btn btn-outline pdf-ctrl-btn" href="{{ url_for('static', filename='pdfs/yajur-veda-yajnopaveetha-dharanam.pdf') }}" target="_blank" rel="noopener" download>Download</a>
+        </div>
+    </div>
+
+    <div
+        id="pdf-viewer-container"
+        class="guide-viewer pdf-canvas-container"
+        data-pdf-url="{{ url_for('static', filename='pdfs/yajur-veda-yajnopaveetha-dharanam.pdf') }}"
+        aria-label="Yajur Veda Yajnopaveetha Dharanam PDF">
+        <div id="pdf-loading" class="pdf-loading-state">Loading PDF guide...</div>
+        <div id="pdf-pages" class="pdf-pages"></div>
+    </div>
+
     <p class="guide-description" style="margin-top: 1rem;">
         If the PDF does not appear here,
         <a href="{{ url_for('static', filename='pdfs/yajur-veda-yajnopaveetha-dharanam.pdf') }}" target="_blank" rel="noopener">open it directly</a>.
     </p>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+    const container = document.getElementById('pdf-viewer-container');
+    const pagesContainer = document.getElementById('pdf-pages');
+    const loadingEl = document.getElementById('pdf-loading');
+    const pageInfoEl = document.getElementById('pdf-page-info');
+    const zoomLevelEl = document.getElementById('pdf-zoom-level');
+    const zoomInBtn = document.getElementById('pdf-zoom-in');
+    const zoomOutBtn = document.getElementById('pdf-zoom-out');
+    const pdfUrl = container.getAttribute('data-pdf-url');
+
+    const CDN_SOURCES = [
+        {
+            script: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+            worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+        },
+        {
+            script: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+            worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+        }
+    ];
+
+    let pdfDoc = null;
+    let zoomMultiplier = 1.0;
+    let renderToken = 0;
+    let lastContainerWidth = container.clientWidth;
+
+    function showFallbackViewer() {
+        loadingEl.style.display = 'none';
+        pageInfoEl.textContent = 'PDF Guide';
+        pagesContainer.innerHTML = '';
+
+        const absolutePdfUrl = new URL(pdfUrl, window.location.href).href;
+        const isMobile = /Android|iPhone|iPad|iPod|wv/i.test(navigator.userAgent);
+        const isPublicHttp = /^https?:\/\//i.test(absolutePdfUrl) &&
+            !/^https?:\/\/(localhost|127\.0\.0\.1|10\.|192\.168\.)/i.test(absolutePdfUrl);
+
+        const iframe = document.createElement('iframe');
+        iframe.className = 'guide-viewer';
+        iframe.src = (isMobile && isPublicHttp)
+            ? 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(absolutePdfUrl)
+            : pdfUrl;
+        iframe.title = 'Yajur Veda Yajnopaveetha Dharanam PDF';
+        iframe.style.border = 'none';
+        container.replaceWith(iframe);
+    }
+
+    async function renderAllPages() {
+        if (!pdfDoc) return;
+        const currentToken = ++renderToken;
+        lastContainerWidth = container.clientWidth;
+        pagesContainer.innerHTML = '';
+        loadingEl.style.display = 'flex';
+        loadingEl.textContent = 'Rendering pages...';
+
+        const availableWidth = Math.max(container.clientWidth - 24, 260);
+        const outputScale = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+            if (currentToken !== renderToken) return;
+            const page = await pdfDoc.getPage(pageNum);
+            const unscaledViewport = page.getViewport({ scale: 1 });
+            const fitScale = availableWidth / unscaledViewport.width;
+            const scale = fitScale * zoomMultiplier;
+            const viewport = page.getViewport({ scale: scale });
+
+            const pageWrapper = document.createElement('div');
+            pageWrapper.className = 'pdf-page-wrapper';
+            pageWrapper.dataset.pageNumber = pageNum;
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'pdf-page-canvas';
+            canvas.width = Math.floor(viewport.width * outputScale);
+            canvas.height = Math.floor(viewport.height * outputScale);
+            canvas.style.width = Math.floor(viewport.width) + 'px';
+            canvas.style.height = Math.floor(viewport.height) + 'px';
+
+            pageWrapper.appendChild(canvas);
+            pagesContainer.appendChild(pageWrapper);
+
+            const ctx = canvas.getContext('2d');
+            const transform = outputScale !== 1
+                ? [outputScale, 0, 0, outputScale, 0, 0]
+                : null;
+
+            await page.render({
+                canvasContext: ctx,
+                transform: transform,
+                viewport: viewport
+            }).promise;
+        }
+
+        if (currentToken === renderToken) {
+            loadingEl.style.display = 'none';
+            updateVisiblePageInfo();
+        }
+    }
+
+    function updateVisiblePageInfo() {
+        if (!pdfDoc) return;
+        const wrappers = pagesContainer.querySelectorAll('.pdf-page-wrapper');
+        if (!wrappers.length) {
+            pageInfoEl.textContent = pdfDoc.numPages + (pdfDoc.numPages === 1 ? ' Page' : ' Pages');
+            return;
+        }
+        const containerRect = container.getBoundingClientRect();
+        const containerMid = containerRect.top + containerRect.height / 3;
+        let currentPage = 1;
+        for (const w of wrappers) {
+            const rect = w.getBoundingClientRect();
+            if (rect.top <= containerMid) {
+                currentPage = Number(w.dataset.pageNumber) || 1;
+            } else {
+                break;
+            }
+        }
+        pageInfoEl.textContent = 'Page ' + currentPage + ' of ' + pdfDoc.numPages;
+    }
+
+    function updateZoom(delta) {
+        const nextZoom = Math.min(2.5, Math.max(0.75, +(zoomMultiplier + delta).toFixed(2)));
+        if (nextZoom === zoomMultiplier) return;
+        zoomMultiplier = nextZoom;
+        zoomLevelEl.textContent = Math.round(zoomMultiplier * 100) + '%';
+        renderAllPages();
+    }
+
+    zoomInBtn.addEventListener('click', function () { updateZoom(0.25); });
+    zoomOutBtn.addEventListener('click', function () { updateZoom(-0.25); });
+    container.addEventListener('scroll', updateVisiblePageInfo, { passive: true });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', function () {
+        if (Math.abs(container.clientWidth - lastContainerWidth) <= 4) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+            renderAllPages();
+        }, 250);
+    });
+
+    function startPdfJs(workerUrl) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+        window.pdfjsLib.getDocument({ url: pdfUrl }).promise
+            .then(function (doc) {
+                pdfDoc = doc;
+                pageInfoEl.textContent = 'Page 1 of ' + doc.numPages;
+                return renderAllPages();
+            })
+            .catch(function (err) {
+                console.error('Error rendering PDF with PDF.js:', err);
+                showFallbackViewer();
+            });
+    }
+
+    if (window.pdfjsLib) {
+        startPdfJs(CDN_SOURCES[0].worker);
+    } else {
+        const fallbackScript = document.createElement('script');
+        fallbackScript.src = CDN_SOURCES[1].script;
+        fallbackScript.crossOrigin = 'anonymous';
+        fallbackScript.referrerPolicy = 'no-referrer';
+        fallbackScript.onload = function () {
+            if (window.pdfjsLib) {
+                startPdfJs(CDN_SOURCES[1].worker);
+            } else {
+                showFallbackViewer();
+            }
+        };
+        fallbackScript.onerror = showFallbackViewer;
+        document.head.appendChild(fallbackScript);
+    }
+})();
+</script>
 {% endblock %}

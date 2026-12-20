@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block content %}
+<main class="guide-page fade-in">
+    <div class="hero" style="padding: 2.5rem 1.5rem; margin-bottom: 1.75rem;">
+        <div class="hero-content">
+            <div class="hero-eyebrow">📿 Interactive Vedic Meditation</div>
+            <h1>108-Bead Digital Japa Mala</h1>
+            <p style="font-size: 1rem;">Tap the mala or press Spacebar to slide each bead forward with gentle wooden-bead resonance, temple bell milestones, and synchronized multi-script mantras.</p>
+        </div>
+    </div>
+
+    <div class="japa-layout">
+        <!-- Left: Interactive 108-Bead Mala Visual -->
+        <section class="mala-stage-card" aria-label="108 Bead Japa Mala Counter">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                <div class="studio-mode-switch" role="group" aria-label="Bead Material">
+                    <button type="button" class="studio-mode-btn active" id="bead-rudraksha-btn" onclick="setBeadStyle('rudraksha')">Rudraksha</button>
+                    <button type="button" class="studio-mode-btn" id="bead-tulasi-btn" onclick="setBeadStyle('tulasi')">Tulasi</button>
+                </div>
+                <button type="button" id="mala-sound-btn" class="btn btn-ghost btn-sm" style="color:#F4C430; border-color:rgba(244,196,48,0.45);" onclick="toggleMalaSound()">
+                    🔔 Sound: ON
+                </button>
+            </div>
+
+            <div id="mala-svg-wrap" class="mala-svg-wrap" role="button" tabindex="0" aria-label="Advance Japa Mala bead">
+                <svg id="japa-mala-svg" viewBox="0 0 360 390" width="100%" xmlns="http://www.w3.org/2000/svg"></svg>
+                <div class="mala-counter-overlay">
+                    <div id="mala-count-big" class="mala-count-big">0</div>
+                    <div class="mala-count-sub">of 108 beads</div>
+                    <div class="mala-tap-hint">Tap or Press Space</div>
+                </div>
+            </div>
+
+            <div class="mala-stats-row">
+                <div class="mala-stat-pill">
+                    <div id="mala-rounds-val" class="mala-stat-val">0</div>
+                    <div class="mala-stat-lbl">Mala Rounds</div>
+                </div>
+                <div class="mala-stat-pill">
+                    <div id="mala-remaining-val" class="mala-stat-val">108</div>
+                    <div class="mala-stat-lbl">Remaining</div>
+                </div>
+                <div class="mala-stat-pill">
+                    <div id="mala-total-val" class="mala-stat-val">0</div>
+                    <div class="mala-stat-lbl">Total Chants</div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.65rem; margin-top:1rem;">
+                <button type="button" class="btn btn-gold" style="flex:2;" onclick="advanceJapaBead()">+ Count Bead</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="flex:1; color:#FFFDF7; border-color:rgba(244,196,48,0.35);" onclick="resetCurrentMala()">Reset 108</button>
+            </div>
+        </section>
+
+        <!-- Right: Multi-Script Mantra Display & Word-by-Word Meanings -->
+        <section class="mantra-display-card" aria-label="Synchronized Multi-Script Mantra">
+            <div class="form-group">
+                <label for="japa-mantra-select">Select Sacred Mantra</label>
+                <select id="japa-mantra-select" class="form-control" onchange="selectJapaMantra(this.value)">
+                    <option value="gayatri">Gayatri Mantra (गायत्री मन्त्रः)</option>
+                    <option value="mrityunjaya">Maha Mrityunjaya Mantra (महामृत्युञ्जय मन्त्रः)</option>
+                    <option value="narayanaya">Om Namo Narayanaya (अष्टाक्षरी मन्त्रः)</option>
+                    <option value="shivaya">Om Namah Shivaya (पञ्चाक्षरी मन्त्रः)</option>
+                    <option value="lalitha">Lalitha Sahasranamam (ललिता सहस्रनाम)</option>
+                </select>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
+                <div>
+                    <h2 id="japa-mantra-title" style="color: var(--maroon); font-size: 1.35rem;"></h2>
+                    <div id="japa-mantra-deity" style="font-size: 0.84rem; color: var(--text-muted);"></div>
+                </div>
+                <span id="japa-progress-badge" class="badge badge-gold">0 / 108</span>
+            </div>
+
+            <div class="script-block">
+                <div class="script-block-label">Devanagari (संस्कृतम्)</div>
+                <div id="japa-script-devanagari" class="script-devanagari" style="font-size: 1.15rem; font-weight: 600; color: var(--maroon-deep); line-height: 1.7;"></div>
+            </div>
+
+            <div class="script-block">
+                <div class="script-block-label">Tamil (தமிழ்)</div>
+                <div id="japa-script-tamil" class="script-tamil" style="font-size: 1.04rem; font-weight: 600; color: var(--maroon); line-height: 1.75;"></div>
+            </div>
+
+            <div class="script-block">
+                <div class="script-block-label">English Transliteration</div>
+                <div id="japa-script-english" style="font-size: 0.98rem; font-weight: 500; color: var(--text-main); line-height: 1.65;"></div>
+            </div>
+
+            <div style="margin-top: 1.1rem;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.4rem;">
+                    <h3 style="color: var(--maroon); font-size: 1rem;">Word-by-Word Meaning</h3>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">Padachheda &amp; Essence</span>
+                </div>
+                <p id="japa-mantra-summary" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;"></p>
+                <div id="japa-word-meanings" class="word-meaning-grid"></div>
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/japa_mala.js') }}"></script>
+{% endblock %}

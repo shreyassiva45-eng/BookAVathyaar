@@ -18,7 +18,9 @@ class User(UserMixin, db.Model):
     longitude = db.Column(db.Float)
     
     # Priest Specific
-    functions_rituals = db.Column(db.Text) # comma separated list string for simplicity
+    sampradaya = db.Column(db.String(50), nullable=True)
+    languages = db.Column(db.String(200), nullable=True)
+    functions_rituals = db.Column(db.Text) # JSON list or comma separated list string for simplicity
     
 class Booking(db.Model):
     id = db.Column(db.Integer, primary_key=True)

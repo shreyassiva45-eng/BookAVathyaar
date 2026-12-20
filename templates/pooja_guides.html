@@ -1,20 +1,165 @@
 {% extends 'base.html' %}
 {% block content %}
 <main class="guide-page fade-in">
-    <div class="guide-heading">
-        <h1>Pooja Vidhi Guides</h1>
-        <p>DIY Pooja PDFs you can use anytime.</p>
+    <div class="hero" style="padding: 2.6rem 1.5rem; margin-bottom: 2rem;">
+        <div class="hero-content">
+            <div class="hero-eyebrow">🎵 Interactive Vedic Learning &amp; DIY Guides</div>
+            <h1>Pooja Mantra Studio &amp; Vidhi Guides</h1>
+            <p style="font-size: 1rem;">Switch seamlessly between Audio Chant Mode with auto-highlighting multi-script mantras, Visual Kalasha &amp; Mudra Tutorials, and DIY Pooja PDFs.</p>
+        </div>
     </div>
 
-    <div class="dashboard-grid">
+    <!-- Interactive Mantra Audio / Video Studio -->
+    <section class="studio-shell" aria-label="Interactive Pooja Mantra Studio">
+        <div class="studio-header">
+            <div>
+                <h2 style="color: #F4C430; font-size: 1.4rem; margin-bottom: 0.25rem;">Interactive Mantra Studio</h2>
+                <div id="studio-pooja-subtitle" style="font-size: 0.85rem; color: rgba(255,250,238,0.82);"></div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem;">
+                <select id="studio-pooja-select" class="form-control" style="width:auto; min-width:220px; padding:0.55rem 0.9rem; font-size:0.86rem;" onchange="selectStudioPooja(this.value)">
+                    <option value="Yajur Veda Yajnopaveetha Dharanam">Yajur Veda Yajnopaveetha Dharanam</option>
+                    <option value="Ganapathi Pooja">Sri Maha Ganapathi Pooja</option>
+                    <option value="Sathyanarayana Swamy Pooja">Sri Sathyanarayana Swamy Pooja</option>
+                    <option value="Rudrabhishekam">Sri Rudrabhishekam</option>
+                </select>
+
+                <div class="studio-mode-switch" role="tablist" aria-label="Studio Mode">
+                    <button type="button" id="mode-audio-btn" class="studio-mode-btn active" onclick="switchStudioMode('audio')">🎧 Audio Chant</button>
+                    <button type="button" id="mode-video-btn" class="studio-mode-btn" onclick="switchStudioMode('video')">🎥 Video Tutorial</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="studio-body">
+            <!-- Mode 1: Audio Chant Mode -->
+            <div id="studio-audio-panel">
+                <div class="waveform-stage">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+                        <span style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.1em; color:#F4C430; font-weight:700;">✨ Tanpura Shruti &amp; Synchronized Chant</span>
+                        <span id="studio-now-playing" style="font-size:0.82rem; color:rgba(255,250,238,0.85);"></span>
+                    </div>
+
+                    <canvas id="studio-waveform" aria-label="Animated Golden Audio Waveform"></canvas>
+
+                    <div class="studio-controls">
+                        <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                            <button type="button" class="btn btn-ghost btn-sm" style="color:#FFFDF7; border-color:rgba(244,196,48,0.4);" onclick="jumpToStudioStep(-1)">&larr; Prev Line</button>
+                            <button type="button" id="studio-play-btn" class="btn btn-gold btn-sm" onclick="toggleStudioPlayback()">▶ Play Audio Chant</button>
+                            <button type="button" class="btn btn-ghost btn-sm" style="color:#FFFDF7; border-color:rgba(244,196,48,0.4);" onclick="jumpToStudioStep(1)">Next Line &rarr;</button>
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:0.5rem;">
+                            <label for="studio-pace" style="font-size:0.78rem; color:rgba(255,250,238,0.8);">Pace:</label>
+                            <select id="studio-pace" class="form-control" style="width:auto; padding:0.35rem 0.65rem; font-size:0.8rem;" onchange="setStudioPace(this.value)">
+                                <option value="10">Slow (Meditative)</option>
+                                <option value="7" selected>Standard</option>
+                                <option value="4">Brisk</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="studio-mantra-lines" class="mantra-lines-list"></div>
+            </div>
+
+            <!-- Mode 2: Video Tutorial Mode (Kalasha Setup & Mudras) -->
+            <div id="studio-video-panel" style="display:none;">
+                <div class="video-tutorial-stage">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                        <div>
+                            <div id="tutorial-lesson-badge" style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.1em; color:#F4C430; font-weight:700;"></div>
+                            <h3 id="tutorial-lesson-title" style="color:#FFFDF7; font-size:1.3rem; margin-top:0.2rem;"></h3>
+                        </div>
+                        <div class="studio-mode-switch">
+                            <button type="button" class="studio-mode-btn tutorial-topic-btn active" onclick="selectTutorialTopic('kalasha', this)">🏺 Kalasha Setup</button>
+                            <button type="button" class="studio-mode-btn tutorial-topic-btn" onclick="selectTutorialTopic('mudras', this)">🙏 Vedic Mudras</button>
+                        </div>
+                    </div>
+
+                    <div id="tutorial-stage-pills" class="mudra-selector"></div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:1.25rem; align-items:center; background:rgba(255,253,247,0.06); border:1px solid rgba(212,175,55,0.35); border-radius:16px; padding:1.25rem;">
+                        <div id="tutorial-visual-stage" style="display:flex; justify-content:center; align-items:center;"></div>
+                        <div>
+                            <h4 id="tutorial-stage-label" style="color:#F4C430; font-size:1.15rem; margin-bottom:0.55rem;"></h4>
+                            <p id="tutorial-stage-desc" style="color:#FFFDF7; font-size:0.94rem; line-height:1.65; margin-bottom:0.75rem;"></p>
+                            <div id="tutorial-stage-tip" style="font-size:0.84rem; color:#F4C430; background:rgba(244,196,48,0.12); padding:0.65rem 0.85rem; border-radius:10px; border:1px solid rgba(244,196,48,0.3);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Preserved DIY PDF Guides Section -->
+    <div class="temple-divider"><span>✦ Printable &amp; Mobile DIY PDF Guides ✦</span></div>
+
+    <div class="dashboard-grid" style="margin-bottom: 2rem;">
         <a class="card guide-card" href="{{ url_for('yajur_veda_guide') }}">
             <span class="guide-icon" aria-hidden="true">PDF</span>
             <span>
                 <h2>Yajur Veda Yajnopaveetha Dharanam</h2>
-                <span class="guide-description">A step-by-step guide for the sacred thread ceremony.</span>
+                <span class="guide-description">Complete step-by-step printable &amp; mobile-ready guide for the sacred thread ceremony.</span>
             </span>
             <span class="guide-card-action">View PDF &rarr;</span>
         </a>
+
+        <a class="card guide-card" href="{{ url_for('japa_mala') }}">
+            <span class="guide-icon" aria-hidden="true">108</span>
+            <span>
+                <h2>108-Bead Digital Japa Mala</h2>
+                <span class="guide-description">Chant Gayatri, Maha Mrityunjaya, Narayana, Shiva &amp; Lalitha mantras with wooden-bead resonance.</span>
+            </span>
+            <span class="guide-card-action">Open Mala &rarr;</span>
+        </a>
+    </div>
+
+    <!-- Attached Dynamic Samagri Checklist for Guides -->
+    <div class="temple-divider"><span>✦ Pooja Samagri Checklist ✦</span></div>
+
+    <section class="card" style="padding: 1.5rem;">
+        <div class="section-header" style="margin-bottom: 1rem;">
+            <div>
+                <h2>Check Your Pooja Samagri</h2>
+                <p>Mark off items you already have at home and preview an express cart for missing items.</p>
+            </div>
+            <div style="min-width: 230px;">
+                <select id="samagri-pooja-select" class="form-control">
+                    <option value="Yajur Veda Yajnopaveetha Dharanam">Yajur Veda Yajnopaveetha Dharanam</option>
+                    <option value="Ganapathi Pooja">Ganapathi Pooja</option>
+                    <option value="Sathyanarayana Swamy Pooja">Sathyanarayana Swamy Pooja</option>
+                    <option value="Rudrabhishekam">Rudrabhishekam</option>
+                    <option value="Punyaha Vachanam">Punyaha Vachanam</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="samagri-list-grid" class="samagri-grid"></div>
+
+        <div class="samagri-footer">
+            <div id="samagri-summary" style="color: var(--maroon); font-size: 0.92rem;"></div>
+            <button type="button" id="samagri-order-btn" class="btn btn-primary" onclick="openMissingSamagriCart()">
+                🛒 Order Missing Items
+            </button>
+        </div>
+    </section>
+
+    <!-- Missing Samagri Cart Modal -->
+    <div class="modal-overlay" id="samagri-cart-modal">
+        <div class="modal fade-in" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3>🛒 Missing Samagri Cart</h3>
+                <button class="close-modal" onclick="document.getElementById('samagri-cart-modal').classList.remove('active')">×</button>
+            </div>
+            <div id="samagri-cart-body" style="padding: 1.5rem;"></div>
+        </div>
     </div>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ritual_tools.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mantra_studio.js') }}"></script>
 {% endblock %}

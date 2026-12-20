@@ -3,7 +3,9 @@ import math
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import text
 from models import db, User, Booking
+import json
 import random
 from datetime import datetime
 
@@ -68,6 +70,10 @@ def pooja_guides():
 def yajur_veda_guide():
     return render_template('pooja_guide_viewer.html')
 
+@app.route('/japa-mala')
+def japa_mala():
+    return render_template('japa_mala.html')
+
 @app.route('/auth', methods=['GET', 'POST'])
 def auth_portal():
     if request.method == 'POST':
@@ -92,6 +98,9 @@ def auth_portal():
             sutra = request.form.get('sutra')
             veda = request.form.get('veda')
             gender = request.form.get('gender')
+            sampradaya = request.form.get('sampradaya')
+            selected_languages = request.form.getlist('languages')
+            languages = ', '.join(selected_languages) if selected_languages else request.form.get('languages_text')
             
             user = User.query.filter_by(email=email).first()
             if user:
@@ -101,11 +110,29 @@ def auth_portal():
             new_user = User(
                 email=email, name=name, password_hash=generate_password_hash(password, method='scrypt'),
                 role=role, gotra=gotra, sutra=sutra, veda=veda, gender=gender,
+                sampradaya=sampradaya, languages=languages,
                 latitude=request.form.get('lat', type=float),
                 longitude=request.form.get('lng', type=float)
             )
             if role == 'priest':
-                new_user.functions_rituals = request.form.get('functions')
+                raw_functions = request.form.get('functions')
+                selected_poojas = request.form.getlist('poojas')
+                try:
+                    func_list = json.loads(raw_functions) if raw_functions else []
+                    if not isinstance(func_list, list):
+                        func_list = []
+                except Exception:
+                    func_list = []
+                existing_names = {
+                    item.get('name', '').strip().lower()
+                    for item in func_list
+                    if isinstance(item, dict) and item.get('name')
+                }
+                for pooja_item in selected_poojas:
+                    if pooja_item.strip().lower() not in existing_names:
+                        func_list.append({'name': pooja_item, 'days': '1', 'amount': '2100'})
+                        existing_names.add(pooja_item.strip().lower())
+                new_user.functions_rituals = json.dumps(func_list) if func_list else raw_functions
                 
             db.session.add(new_user)
             db.session.commit()
@@ -131,11 +158,13 @@ def normal_dashboard():
     
     user_lat = request.args.get('lat', type=float)
     user_lng = request.args.get('lng', type=float)
-    # Optional search/filter parameters from Sankalpa
-    pooja = request.args.get('pooja')
-    veda = request.args.get('veda')
-    sutra = request.args.get('sutra')
-    gotra = request.args.get('gotra')
+    # Optional search/filter parameters from Sankalpa & Filter Bar
+    pooja = (request.args.get('pooja') or '').strip()
+    veda = (request.args.get('veda') or '').strip()
+    sutra = (request.args.get('sutra') or '').strip()
+    gotra = (request.args.get('gotra') or '').strip()
+    sampradaya = (request.args.get('sampradaya') or '').strip()
+    language = (request.args.get('language') or '').strip()
     
     priests = User.query.filter_by(role='priest').all()
 
@@ -143,22 +172,27 @@ def normal_dashboard():
     def priest_offers(p, pooja_name):
         if not p.functions_rituals:
             return False
+        target_lower = pooja_name.strip().lower()
+        accepted = {target_lower}
+        if target_lower in POOJA_SYNONYMS:
+            accepted.update(POOJA_SYNONYMS[target_lower])
+        for canonical, syns in POOJA_SYNONYMS.items():
+            if target_lower in syns:
+                accepted.add(canonical)
+                accepted.update(syns)
         try:
-            # try JSON-like content
-            import json
             raw = p.functions_rituals
             data = json.loads(raw) if isinstance(raw, str) else raw
-            # data may be list of objects with name/amount or simple list
             if isinstance(data, list):
                 for item in data:
-                    if isinstance(item, dict) and 'name' in item and item['name'].strip().lower() == pooja_name.strip().lower():
+                    if isinstance(item, dict) and 'name' in item and item['name'].strip().lower() in accepted:
                         return True
-                    if isinstance(item, str) and item.strip().lower() == pooja_name.strip().lower():
+                    if isinstance(item, str) and item.strip().lower() in accepted:
                         return True
         except Exception:
-            # fallback: substring match in plain text
             try:
-                return pooja_name.strip().lower() in (p.functions_rituals or '').lower()
+                raw_lower = (p.functions_rituals or '').lower()
+                return any(term in raw_lower for term in accepted)
             except Exception:
                 return False
         return False
@@ -166,16 +200,56 @@ def normal_dashboard():
     if pooja:
         priests = [p for p in priests if priest_offers(p, pooja)]
 
+    if veda:
+        veda_key = veda.lower().replace('veda', '').strip()
+        priests = [
+            p for p in priests
+            if p.veda and veda_key in p.veda.lower()
+        ]
+
+    if sutra and sutra.lower() != "other / don't know":
+        sutra_key = sutra.lower()
+        priests = [
+            p for p in priests
+            if p.sutra and sutra_key in p.sutra.lower()
+        ]
+
+    if sampradaya:
+        samp_key = sampradaya.lower()
+        priests = [
+            p for p in priests
+            if p.sampradaya and samp_key in p.sampradaya.lower()
+        ]
+
+    if language:
+        lang_key = language.lower()
+        priests = [
+            p for p in priests
+            if p.languages and lang_key in p.languages.lower()
+        ]
+
     # If location provided, compute distance and sort
     if user_lat is not None and user_lng is not None:
         for p in priests:
             p.distance = calculate_distance(user_lat, user_lng, p.latitude, p.longitude)
         priests.sort(key=lambda x: x.distance)
 
-    # Only show priest cards when a pooja search was performed (per new UX requirement)
-    show_priests = bool(pooja)
+    # Show priest cards when any search/filter or location query was performed
+    show_priests = bool(pooja or veda or sutra or sampradaya or language or (user_lat is not None and user_lng is not None))
 
-    return render_template('normal_dashboard.html', priests=priests, user_lat=user_lat, user_lng=user_lng, show_priests=show_priests, search_pooja=pooja or '', search_veda=veda or '', search_sutra=sutra or '', search_gotra=gotra or '')
+    return render_template(
+        'normal_dashboard.html',
+        priests=priests,
+        user_lat=user_lat,
+        user_lng=user_lng,
+        show_priests=show_priests,
+        search_pooja=pooja,
+        search_veda=veda,
+        search_sutra=sutra,
+        search_gotra=gotra,
+        search_sampradaya=sampradaya,
+        search_language=language
+    )
 
 @app.route('/book_priest/<int:priest_id>', methods=['POST'])
 @login_required
@@ -314,10 +388,43 @@ def get_location(booking_id):
         })
     return jsonify({'status': 'error'}), 403
 
+def ensure_schema_columns():
+    """Safely add new optional columns to existing SQLite tables without losing data."""
+    try:
+        user_cols = {
+            row[1]
+            for row in db.session.execute(text("PRAGMA table_info(user)")).fetchall()
+        }
+        if user_cols:
+            if 'sampradaya' not in user_cols:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN sampradaya VARCHAR(50)"))
+            if 'languages' not in user_cols:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN languages VARCHAR(200)"))
+
+        booking_cols = {
+            row[1]
+            for row in db.session.execute(text("PRAGMA table_info(booking)")).fetchall()
+        }
+        if booking_cols:
+            if 'sankalpa_gotra' not in booking_cols:
+                db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_gotra VARCHAR(50)"))
+            if 'sankalpa_sutra' not in booking_cols:
+                db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_sutra VARCHAR(50)"))
+            if 'sankalpa_veda' not in booking_cols:
+                db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_veda VARCHAR(50)"))
+            if 'sankalpa_name' not in booking_cols:
+                db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_name VARCHAR(100)"))
+
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
 def setup_db():
     with app.app_context():
         db.create_all()
+        ensure_schema_columns()
+
+setup_db()
 
 if __name__ == '__main__':
-    setup_db()
     app.run(debug=True, port=5000)

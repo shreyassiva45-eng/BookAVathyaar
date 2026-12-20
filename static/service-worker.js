@@ -1,9 +1,9 @@
-const CACHE_NAME = 'purohit-cache-v2';
+const CACHE_NAME = 'purohit-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
-  '/static/css/style.css',
+  '/static/css/style.css?v=3',
   '/static/images/logo.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'
+  '/static/js/splash.js'
 ];
 
 self.addEventListener('install', (event) => {

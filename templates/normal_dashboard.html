@@ -2,48 +2,117 @@
 {% block content %}
 <div class="hero fade-in">
     <div class="hero-content">
+        <div class="hero-eyebrow">🪔 Sacred South Indian Vedic Platform</div>
         <h1>Find Your Spiritual Guide</h1>
-        <p style="color: rgba(255,255,255,0.8); font-size: 1.1rem; margin-bottom: 2rem;">Connect with verified Purohits and Vaathyaars for all your rituals and ceremonies.</p>
-        <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;">
+        <p style="font-size: 1.05rem; margin-bottom: 1.75rem;">Connect with verified Vathyaars and Purohits by Veda, Sutra, Sampradaya, and Language for every sacred samskara and pooja.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center;">
             <button class="btn btn-primary" onclick="findNearestPriests()" id="locate-btn">
                 <span id="locate-btn-text">📍 Find Priests Near Me</span>
             </button>
-            <a href="{{ url_for('pooja_guides') }}" class="btn btn-ghost">Pooja Vidhi Guides</a>
-            {% if user_lat and user_lng %}
-                <a href="{{ url_for('normal_dashboard') }}" class="btn btn-ghost">Clear Filter</a>
+            <a href="{{ url_for('pooja_guides') }}" class="btn btn-gold">🎵 Mantra Studio &amp; Guides</a>
+            <a href="{{ url_for('japa_mala') }}" class="btn btn-ghost">📿 108-Bead Japa Mala</a>
+            {% if user_lat and user_lng or search_pooja or search_veda or search_sutra or search_sampradaya or search_language %}
+                <a href="{{ url_for('normal_dashboard') }}" class="btn btn-ghost">Clear Filters</a>
             {% endif %}
         </div>
     </div>
 </div>
 
-<!-- Poojas Accordion -->
-<style>
-    .pooja-header { background: #8B0000; color: white; padding: 12px 16px; border-radius: 8px; cursor: pointer; display:flex; align-items:center; justify-content:space-between; margin-top: 1rem; }
-    .pooja-list { margin-top: 10px; display: none; max-height: 320px; overflow: auto; }
-    .pooja-item { background: #f0f0f0; color: #8B0000; padding: 12px; border-radius: 10px; margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
-    .bottom-sheet { position: fixed; left:0; right:0; bottom:-100%; background: white; border-top-left-radius:16px; border-top-right-radius:16px; transition: bottom 300ms ease; max-height: 80vh; overflow:auto; box-shadow: 0 -10px 30px rgba(0,0,0,0.2); }
-    .bottom-sheet.active { bottom:0; }
-    .overlay { position:fixed; left:0; right:0; top:0; bottom:0; background: rgba(0,0,0,0.4); display:none; }
-    .overlay.active { display:block; }
-    .pooja-list::-webkit-scrollbar { height:8px; }
-</style>
+<!-- Sampradaya, Veda, Sutra & Language Filter Bar -->
+<section class="filter-bar-card fade-in" aria-label="Filter Vathyaars by Tradition">
+    <div class="section-header" style="margin-bottom: 1rem;">
+        <div>
+            <h2>🔍 Find Vathyaars by Sampradaya &amp; Sutra</h2>
+            <p>Filter verified priests by Veda, Sutra, Sampradaya, and ritual explanation language.</p>
+        </div>
+        {% if search_pooja or search_veda or search_sutra or search_sampradaya or search_language %}
+            <a href="{{ url_for('normal_dashboard') }}" class="btn btn-ghost btn-sm">Reset Filters</a>
+        {% endif %}
+    </div>
 
-<div style="margin-top:1rem;">
+    <form method="GET" action="{{ url_for('normal_dashboard') }}" class="filter-grid">
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-pooja">Pooja / Ritual</label>
+            <select id="filter-pooja" name="pooja" class="form-control">
+                <option value="">Any Ritual</option>
+                {% set poojas = [
+                    'Ayudha Pooja','Ayyappa Swamy Pooja','Bhagavathi Seva','Bhoomi Pooja','Chandi Parayanam (Saptashati)',
+                    'Ganapathi Pooja','Krishna Jayanthi Pooja (Janmashtami)','Lakshmi Pooja','Lalitha Sahasranama Pooja','New Business/Office Opening Pooja',
+                    'New Vehicle Pooja','Punyaha Vachanam','Rudrabhishekam','Samaradhanai Pooja','Saraswathi Pooja','Sathyanarayana Swamy Pooja',
+                    'Srimad Bhagavatam Parayanam','Sumangali Pooja','Vara Lakshmi Pooja','Vasakal Pooja (Nilai Vasal Pooja)','Veda Parayanam' ] %}
+                {% for p in poojas %}
+                    <option value="{{ p }}" {% if search_pooja == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-veda">Veda</label>
+            <select id="filter-veda" name="veda" class="form-control">
+                <option value="">All Vedas</option>
+                {% for v in ['Rig', 'Yajur', 'Sama'] %}
+                    <option value="{{ v }}" {% if search_veda == v %}selected{% endif %}>{{ v }} Veda</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-sutra">Sutra</label>
+            <select id="filter-sutra" name="sutra" class="form-control">
+                <option value="">All Sutras</option>
+                {% for s in ['Apastamba', 'Bodhayana', 'Drahyayana'] %}
+                    <option value="{{ s }}" {% if search_sutra == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-sampradaya">Sampradaya</label>
+            <select id="filter-sampradaya" name="sampradaya" class="form-control">
+                <option value="">All Sampradayas</option>
+                {% for sp in ['Smartha', 'Vaishnava', 'Madhwa', 'Saiva'] %}
+                    <option value="{{ sp }}" {% if search_sampradaya == sp %}selected{% endif %}>{{ sp }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-language">Explanation Language</label>
+            <select id="filter-language" name="language" class="form-control">
+                <option value="">Any Language</option>
+                {% for lang in ['Tamil', 'Telugu', 'Kannada', 'Malayalam', 'English'] %}
+                    <option value="{{ lang }}" {% if search_language == lang %}selected{% endif %}>{{ lang }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; height: 46px;">Search Vathyaars</button>
+        </div>
+    </form>
+
+    {% if search_pooja or search_veda or search_sutra or search_sampradaya or search_language %}
+    <div class="filter-pills">
+        {% if search_pooja %}<span class="filter-pill">🕯️ {{ search_pooja }}</span>{% endif %}
+        {% if search_veda %}<span class="filter-pill">📜 {{ search_veda }} Veda</span>{% endif %}
+        {% if search_sutra %}<span class="filter-pill">🪷 {{ search_sutra }} Sutra</span>{% endif %}
+        {% if search_sampradaya %}<span class="filter-pill">🛕 {{ search_sampradaya }}</span>{% endif %}
+        {% if search_language %}<span class="filter-pill">🗣️ {{ search_language }}</span>{% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<!-- Quick Poojas Accordion (preserved existing UX) -->
+<div style="margin-bottom: 1.5rem;">
     <div class="pooja-header" onclick="togglePoojaAccordion()">
-        <div style="font-weight:700;">Poojas</div>
-        <div id="pooja-toggle-icon">▸</div>
+        <div style="font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem;">🪔 Browse All 21 Traditional Poojas (Quick Sankalpa Search)</div>
+        <div id="pooja-toggle-icon" style="font-size: 1.1rem;">▸</div>
     </div>
     <div id="pooja-list" class="pooja-list">
-        <!-- exact Pooja list -->
-        {% set poojas = [
-            'Ayudha Pooja','Ayyappa Swamy Pooja','Bhagavathi Seva','Bhoomi Pooja','Chandi Parayanam (Saptashati)',
-            'Ganapathi Pooja','Krishna Jayanthi Pooja (Janmashtami)','Lakshmi Pooja','Lalitha Sahasranama Pooja','New Business/Office Opening Pooja',
-            'New Vehicle Pooja','Punyaha Vachanam','Rudrabhishekam','Samaradhanai Pooja','Saraswathi Pooja','Sathyanarayana Swamy Pooja',
-            'Srimad Bhagavatam Parayanam','Sumangali Pooja','Vara Lakshmi Pooja','Vasakal Pooja (Nilai Vasal Pooja)','Veda Parayanam' ] %}
         {% for p in poojas %}
         <div class="pooja-item" onclick="openSankalpaSheet('{{ p|e }}')">
             <div>{{ p }}</div>
-            <div style="color:#8B0000;">›</div>
+            <div style="color: var(--primary); font-weight: 700;">›</div>
         </div>
         {% endfor %}
     </div>
@@ -51,117 +120,333 @@
 
 {% if user_lat and user_lng %}
 <div class="alert success fade-in">
-    <span>✨ Showing the best matches near your current location.</span>
+    <span>✨ Showing the nearest verified Vathyaars around your current location.</span>
 </div>
 {% endif %}
 
-<div class="dashboard-grid">
+<!-- Matching Vathyaar Cards -->
+<div class="dashboard-grid" style="margin-bottom: 2rem;">
     {% if show_priests %}
     {% for priest in priests %}
-    <div class="card priest-card fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s">
+    <div class="card priest-card fade-in" style="animation-delay: {{ loop.index0 * 0.08 }}s">
         <div class="priest-header">
             <div class="priest-avatar">
                 {{ priest.name[0] | upper }}
             </div>
             <div class="priest-info">
-                <h3 style="margin: 0;">{{ priest.name }}</h3>
+                <h3>{{ priest.name }}</h3>
                 <div class="priest-meta">
                     {% if priest.distance is defined and priest.distance < 100000 %}
                     <span class="badge badge-confirmed">
                         {{ "%.1f"|format(priest.distance) }} km away
                     </span>
                     {% endif %}
-                    <span class="badge badge-awaiting">{{ priest.gender }}</span>
+                    {% if priest.sampradaya %}
+                    <span class="badge badge-gold">{{ priest.sampradaya }}</span>
+                    {% endif %}
+                    {% if priest.sutra %}
+                    <span class="badge badge-awaiting">{{ priest.sutra }}</span>
+                    {% endif %}
+                    {% if priest.gender %}
+                    <span class="badge badge-gold">{{ priest.gender }}</span>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
-        <div style="margin: 1rem 0;">
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4;">
-                Expert in {{ priest.veda or 'Traditional' }} rituals with {{ priest.gotra or 'Sacred' }} lineage.
+        <div>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 0.65rem;">
+                Expert in <strong>{{ priest.veda or 'Traditional Vedic' }}</strong> rituals &bull; <strong>{{ priest.gotra or 'Sacred' }}</strong> Gotra.
+                {% if priest.languages %}<br>Explains in: <strong>{{ priest.languages }}</strong>{% endif %}
             </p>
-            
-            <div id="specialties-{{ priest.id }}" class="glass" style="overflow: hidden; border-radius: 12px; border: 1px solid var(--glass-border);">
+
+            <div id="specialties-{{ priest.id }}" class="glass" style="overflow: hidden; border-radius: 14px; border: 1px solid var(--glass-border);">
                 <script>
                     (function() {
                         try {
                             const raw = {{ (priest.functions_rituals or '[]') | tojson | safe }};
                             const container = document.getElementById('specialties-{{ priest.id }}');
                             const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
-                            
+
                             if (Array.isArray(data) && data.length > 0) {
-                                let html = `<table style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                                let html = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                                     <thead>
-                                        <tr style="background: rgba(255,153,51,0.1); text-align: left; color: var(--primary);">
-                                            <th style="padding: 0.75rem;">Ritual</th>
-                                            <th style="padding: 0.75rem; text-align: right;">Fee (₹)</th>
+                                        <tr style="background: rgba(74,14,14,0.06); text-align: left; color: var(--maroon);">
+                                            <th style="padding: 0.65rem 0.75rem;">Ritual</th>
+                                            <th style="padding: 0.65rem 0.75rem; text-align: right;">Dakshina (₹)</th>
                                         </tr>
                                     </thead>
                                     <tbody>`;
-                                
-                                data.slice(0, 3).forEach((f, idx) => {
+
+                                data.slice(0, 3).forEach((f) => {
                                     html += `
                                         <tr>
-                                            <td style="padding: 0.6rem 0.75rem; border-top: 1px solid var(--glass-border);">${f.name}</td>
-                                            <td style="padding: 0.6rem 0.75rem; border-top: 1px solid var(--glass-border); text-align: right; color: var(--accent); font-weight: 600;">₹${Number(f.amount).toLocaleString('en-IN')}</td>
+                                            <td style="padding: 0.55rem 0.75rem; border-top: 1px solid rgba(212,175,55,0.25);">${f.name}</td>
+                                            <td style="padding: 0.55rem 0.75rem; border-top: 1px solid rgba(212,175,55,0.25); text-align: right; color: var(--primary); font-weight: 700;">₹${Number(f.amount || 0).toLocaleString('en-IN')}</td>
                                         </tr>
                                     `;
                                 });
                                 html += `</tbody></table>`;
                                 container.innerHTML = html;
                             } else {
-                                container.innerHTML = '<p style="padding: 1rem; color: var(--text-muted); font-size: 0.85rem;">General Rituals available on request.</p>';
+                                container.innerHTML = '<p style="padding: 0.85rem; color: var(--text-muted); font-size: 0.84rem;">Traditional Vedic rituals available on request.</p>';
                             }
                         } catch(e) {
                             console.error("Failed to parse specialties:", e);
-                            container.innerHTML = '<p style="padding: 1rem; color: var(--text-muted); font-size: 0.85rem;">Rituals Info</p>';
                         }
                     })();
                 </script>
             </div>
         </div>
-        
+
         <button class="btn btn-primary" style="width: 100%;" onclick='openBookingModal({{ priest.id | tojson }}, {{ priest.name | tojson }}, {{ (priest.functions_rituals or "[]") | tojson | safe }})'>
-            Connect Now
+            Connect &amp; Book Vathyaar
         </button>
+    </div>
+    {% else %}
+    <div class="card" style="grid-column: 1/-1; text-align: center; padding: 2rem;">
+        <h3 style="color: var(--maroon); margin-bottom: 0.5rem;">No exact Vathyaar matches yet</h3>
+        <p style="color: var(--text-muted); font-size: 0.94rem;">Try broadening your Veda, Sutra, Sampradaya, or Language filter, or clear filters to explore more priests.</p>
     </div>
     {% endfor %}
     {% else %}
-    <div class="card glass" style="grid-column: 1/-1; text-align: center; padding: 2rem;">
-        <p style="color: var(--text-muted); font-size: 1.05rem;">Select a Pooja above and press OK to find matching priests.</p>
-        {% if search_pooja %}
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">No priests found offering "{{ search_pooja }}".</p>
-        {% endif %}
+    <div class="card" style="grid-column: 1/-1; text-align: center; padding: 1.85rem;">
+        <p style="color: var(--maroon); font-weight: 600; font-size: 1rem;">Use the Sampradaya &amp; Sutra filters above or pick any Pooja from the accordion to discover matching Vathyaars.</p>
     </div>
     {% endif %}
 </div>
 
+<!-- Sacred Ritual Tools Hub -->
+<div class="temple-divider"><span>✦ Sacred Ritual Tools ✦</span></div>
+
+<section class="ritual-tools-shell fade-in" id="ritual-tools">
+    <div class="ritual-tabs" role="tablist">
+        <button type="button" class="ritual-tab-btn active" role="tab" onclick="switchRitualTab('tab-sankalpam', this)">
+            📜 Auto-Sankalpam Generator
+        </button>
+        <button type="button" class="ritual-tab-btn" role="tab" onclick="switchRitualTab('tab-samagri', this)">
+            🧺 Dynamic Samagri Checklist
+        </button>
+        <button type="button" class="ritual-tab-btn" role="tab" onclick="switchRitualTab('tab-guest-thambulam', this)">
+            📱 Live Guest Explainer &amp; Digital Thambulam
+        </button>
+    </div>
+
+    <!-- Tab 1: Auto-Sankalpam Generator -->
+    <div id="tab-sankalpam" class="ritual-tab-panel active">
+        <div class="section-header" style="margin-bottom: 1rem;">
+            <div>
+                <h2>Daily Auto-Sankalpam Generator</h2>
+                <p>Enter your family details to generate today's formatted Vedic Sankalpam in Sanskrit, Tamil, and English.</p>
+            </div>
+        </div>
+
+        <div class="filter-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="sk-name">Sharmaanamam (Your Name)</label>
+                <input type="text" id="sk-name" class="form-control" value="{{ current_user.name if current_user.is_authenticated else '' }}" placeholder="e.g. Subramanian">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="sk-gotra">Gotra</label>
+                <input type="text" id="sk-gotra" class="form-control" value="{{ current_user.gotra or '' }}" placeholder="e.g. Bharadwaja">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="sk-nakshatra">Janma Nakshatra</label>
+                <select id="sk-nakshatra" class="form-control">
+                    <option value="3">Select Nakshatra...</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="sk-city">City / Kshetram</label>
+                <input type="text" id="sk-city" class="form-control" value="Chennai" placeholder="e.g. Chennai, Bengaluru">
+            </div>
+        </div>
+
+        <div class="sankalpam-output-box">
+            <div id="sk-panchang-chips" class="panchang-chips"></div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:0.75rem;">
+                <div class="script-tabs" style="margin-bottom: 0;">
+                    <button type="button" class="script-tab-btn sk-script-btn active" onclick="setSankalpamScript('sa', this)">संस्कृतम् (Sanskrit)</button>
+                    <button type="button" class="script-tab-btn sk-script-btn" onclick="setSankalpamScript('ta', this)">தமிழ் (Tamil)</button>
+                    <button type="button" class="script-tab-btn sk-script-btn" onclick="setSankalpamScript('en', this)">English</button>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="copySankalpam()">📋 Copy</button>
+                    <button type="button" class="btn btn-gold btn-sm" onclick="applySankalpamToBooking()">✨ Use in Booking</button>
+                </div>
+            </div>
+
+            <div id="sk-output-text" class="sankalpam-text script-devanagari"></div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Dynamic Samagri Checklist -->
+    <div id="tab-samagri" class="ritual-tab-panel">
+        <div class="section-header" style="margin-bottom: 1rem;">
+            <div>
+                <h2>Dynamic Pooja Samagri Checklist</h2>
+                <p>Check off the items you already have at home, then preview an instant cart for missing items.</p>
+            </div>
+            <div style="min-width: 240px;">
+                <select id="samagri-pooja-select" class="form-control">
+                    <option value="Ganapathi Pooja">Ganapathi Pooja</option>
+                    <option value="Yajur Veda Yajnopaveetha Dharanam">Yajur Veda Yajnopaveetha Dharanam</option>
+                    <option value="Sathyanarayana Swamy Pooja">Sathyanarayana Swamy Pooja</option>
+                    <option value="Rudrabhishekam">Rudrabhishekam</option>
+                    <option value="Punyaha Vachanam">Punyaha Vachanam</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="samagri-list-grid" class="samagri-grid"></div>
+
+        <div class="samagri-footer">
+            <div id="samagri-summary" style="color: var(--maroon); font-size: 0.92rem;"></div>
+            <button type="button" id="samagri-order-btn" class="btn btn-primary" onclick="openMissingSamagriCart()">
+                🛒 Order Missing Items
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab 3: Guest Live Ritual Explainer & Digital Thambulam -->
+    <div id="tab-guest-thambulam" class="ritual-tab-panel">
+        <div class="explainer-grid">
+            <!-- Guest Live Ritual Explainer -->
+            <div class="qr-guest-card">
+                <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.12em; color: #F4C430; font-weight: 700;">
+                    <span class="live-dot"></span>Live Guest Companion
+                </div>
+                <h3 style="color: #FFFDF7; margin: 0.4rem 0 0.25rem; font-size: 1.2rem;">Guest "Live Ritual Explainer"</h3>
+                <p style="font-size: 0.84rem; color: rgba(255,250,238,0.78);">Guests scan this QR code to follow each Vedic stage in 2 simple lines—no whispering needed.</p>
+
+                <div id="guest-qr-code" class="qr-code-box"></div>
+
+                <div style="display:flex; justify-content:center; gap:0.5rem; margin-bottom:0.5rem;">
+                    <button type="button" class="script-tab-btn explainer-lang-btn active" onclick="setExplainerLang('en', this)">English</button>
+                    <button type="button" class="script-tab-btn explainer-lang-btn" onclick="setExplainerLang('ta', this)">தமிழ்</button>
+                </div>
+
+                <div class="live-stage-banner">
+                    <div id="explainer-stage-title" style="font-size: 0.78rem; font-weight: 700; color: #F4C430; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;"></div>
+                    <p id="explainer-line-1" style="font-size: 0.9rem; color: #FFFDF7; margin-bottom: 0.4rem; line-height: 1.5;"></p>
+                    <p id="explainer-line-2" style="font-size: 0.86rem; color: rgba(255,248,230,0.85); line-height: 1.5;"></p>
+                </div>
+
+                <div style="display:flex; gap:0.65rem; margin-top:0.9rem;">
+                    <button type="button" class="btn btn-ghost btn-sm" style="flex:1; color:#FFFDF7; border-color:rgba(244,196,48,0.45);" onclick="stepExplainerStage(-1)">&larr; Prev Stage</button>
+                    <button type="button" class="btn btn-gold btn-sm" style="flex:1;" onclick="stepExplainerStage(1)">Next Stage &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Digital Thambulam & Dakshina Card -->
+            <div class="thambulam-card">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                    <h3 style="color: var(--maroon); font-size: 1.2rem;">🍃 Digital Thambulam &amp; Dakshina</h3>
+                    <span class="badge badge-gold">UPI Split</span>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Offer sacred Dakshina respectfully with automatic UPI split between the Main Vathyaar and Assistant.</p>
+
+                <!-- Authentic South Indian Banana Leaf & Betel Leaf Plate Graphic -->
+                <div class="thambulam-plate-wrap">
+                    <svg width="260" height="128" viewBox="0 0 260 128" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Traditional Banana Leaf and Betel Leaf Thambulam Plate">
+                        <!-- Brass Rim Plate -->
+                        <ellipse cx="130" cy="70" rx="118" ry="48" fill="#D4AF37" opacity="0.22" stroke="#D4AF37" stroke-width="2"/>
+                        <!-- Fresh Banana Leaf -->
+                        <path d="M26 70 C38 30, 122 22, 232 62 C236 66, 236 74, 230 78 C154 114, 54 110, 26 70 Z" fill="#2E7D32" stroke="#1B5E20" stroke-width="1.5"/>
+                        <path d="M30 70 C102 68, 174 68, 228 69" stroke="#66BB6A" stroke-width="2" stroke-linecap="round"/>
+                        <!-- Betel Leaves (Vethalai) -->
+                        <path d="M62 72 C58 46, 86 38, 108 58 C94 82, 72 86, 62 72 Z" fill="#43A047" stroke="#A5D6A7" stroke-width="1"/>
+                        <path d="M84 78 C84 52, 114 44, 134 66 C118 90, 94 92, 84 78 Z" fill="#388E3C" stroke="#A5D6A7" stroke-width="1"/>
+                        <!-- Yellow Bananas -->
+                        <path d="M138 78 C164 88, 194 78, 208 58 C214 66, 200 94, 162 94 C146 94, 136 86, 138 78 Z" fill="#F4C430" stroke="#C99612" stroke-width="1.2"/>
+                        <path d="M148 64 C170 72, 194 64, 204 48 C208 55, 196 78, 166 78 C153 78, 146 72, 148 64 Z" fill="#FFD54F" stroke="#C99612" stroke-width="1.2"/>
+                        <!-- Auspicious Coconut -->
+                        <ellipse cx="122" cy="52" rx="19" ry="16" fill="#6D4C41" stroke="#4E342E" stroke-width="1.5"/>
+                        <path d="M114 44 Q122 49 130 44" stroke="#F4C430" stroke-width="2" fill="none"/>
+                        <circle cx="122" cy="50" r="3.2" fill="#D32F2F"/>
+                        <!-- Turmeric & Kumkum Bowls -->
+                        <circle cx="72" cy="56" r="10" fill="#F4C430" stroke="#FFFDF7" stroke-width="1.5"/>
+                        <circle cx="94" cy="48" r="8.5" fill="#C62828" stroke="#FFFDF7" stroke-width="1.5"/>
+                        <!-- Gold Coin (Dakshina) -->
+                        <circle cx="152" cy="48" r="10" fill="#F4C430" stroke="#FFF8DC" stroke-width="1.5"/>
+                        <text x="152" y="52" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A0E0E">₹</text>
+                    </svg>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:0.85rem;">
+                    <button type="button" class="script-tab-btn" onclick="setDakshinaPreset(501)">₹501</button>
+                    <button type="button" class="script-tab-btn" onclick="setDakshinaPreset(1101)">₹1,101</button>
+                    <button type="button" class="script-tab-btn" onclick="setDakshinaPreset(2100)">₹2,100</button>
+                    <button type="button" class="script-tab-btn" onclick="setDakshinaPreset(5100)">₹5,100</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label for="dakshina-total">Total Dakshina Amount (₹)</label>
+                    <input type="number" id="dakshina-total" class="form-control" value="2100" min="101" step="50" oninput="updateDakshinaSplit()">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.5rem;">
+                    <label for="dakshina-split-ratio">UPI Split Ratio: <span id="dakshina-ratio-label" style="color: var(--primary);">75% Main Vathyaar / 25% Assistant</span></label>
+                    <input type="range" id="dakshina-split-ratio" min="50" max="90" step="5" value="75" style="width:100%; accent-color: var(--primary);" oninput="updateDakshinaSplit()">
+                </div>
+
+                <div class="upi-split-box">
+                    <div class="split-row">
+                        <span>🙏 Main Vathyaar (Pradhana Acharya)</span>
+                        <strong id="dakshina-main-amt">₹1,575</strong>
+                    </div>
+                    <div class="split-row" style="border-top: 1px dashed rgba(74,14,14,0.14);">
+                        <span>🪷 Assistant Vathyaar (Upadhyaya)</span>
+                        <strong id="dakshina-asst-amt">₹525</strong>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-maroon" style="width:100%; margin-top:0.9rem;" onclick="triggerUpiSplitDakshina()">
+                    Offer Digital Thambulam via UPI Split
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Quick-Commerce Missing Samagri Cart Modal -->
+<div class="modal-overlay" id="samagri-cart-modal">
+    <div class="modal fade-in" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3>🛒 Missing Samagri Cart</h3>
+            <button class="close-modal" onclick="document.getElementById('samagri-cart-modal').classList.remove('active')">×</button>
+        </div>
+        <div id="samagri-cart-body" style="padding: 1.5rem;"></div>
+    </div>
+</div>
+
 <!-- Booking Modal Step 1: Details -->
 <div class="modal-overlay" id="booking-modal">
-    <div class="modal glass fade-in" style="max-width: 450px;">
+    <div class="modal fade-in" style="max-width: 480px;">
         <div class="modal-header">
-            <h3 style="font-size: 1.5rem;">Ritual Details</h3>
+            <h3>Ritual Booking Details</h3>
             <button class="close-modal" onclick="closeModal()">×</button>
         </div>
-        <div style="margin-bottom: 2rem; padding: 1rem; background: rgba(255,153,51,0.1); border-radius: 12px; border: 1px solid var(--glass-border);">
-            <p style="margin: 0; font-size: 0.9rem; color: var(--primary);">Booking with <strong><span id="modal-priest-name"></span></strong></p>
+        <div style="margin: 1.25rem 1.65rem 0; padding: 0.9rem 1rem; background: rgba(255,107,0,0.08); border-radius: 12px; border: 1px solid var(--glass-border);">
+            <p style="margin: 0; font-size: 0.9rem; color: var(--maroon);">Booking with <strong><span id="modal-priest-name"></span></strong></p>
         </div>
         <form id="booking-form" method="POST" action="">
             <div class="form-group">
-                <label>Date & Time</label>
+                <label>Date &amp; Time</label>
                 <input type="datetime-local" id="ritual-date" name="date" class="form-control" required>
             </div>
             <div class="form-group">
                 <label>Choose Ritual</label>
                 <input type="text" name="ritual" id="ritual-input" list="priest-services" class="form-control" placeholder="Search or select ritual..." required oninput="updateBookingAmount()">
                 <datalist id="priest-services"></datalist>
-                <div id="ritual-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.5rem; display: none;">Ritual not in priest's list. Please select from the options.</div>
+                <div id="ritual-error" style="color: var(--danger); font-size: 0.78rem; margin-top: 0.4rem; display: none;">Ritual not in priest's list. Please select from the options.</div>
             </div>
             <div class="form-group">
                 <label>Full Address</label>
-                <textarea name="address" class="form-control" rows="2" placeholder="Where should the priest arrive?" required></textarea>
+                <textarea name="address" class="form-control" rows="2" placeholder="Where should the Vathyaar arrive?" required></textarea>
             </div>
-            <div class="grid-2" style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.65rem;">
                 <div class="form-group">
                     <label>Gotra</label>
                     <input type="text" name="sankalpa_gotra" id="booking-gotra" class="form-control" placeholder="Gotra (optional)">
@@ -171,7 +456,7 @@
                     <input type="text" name="sankalpa_sutra" id="booking-sutra" class="form-control" placeholder="Sutra (optional)">
                 </div>
             </div>
-            <div class="grid-2" style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.65rem;">
                 <div class="form-group">
                     <label>Veda</label>
                     <select name="sankalpa_veda" id="booking-veda" class="form-control">
@@ -187,14 +472,14 @@
                     <input type="text" name="sankalpa_name" id="booking-name" class="form-control" placeholder="Your name (optional)">
                 </div>
             </div>
-            
-            <div class="glass" style="margin: 2rem 0; padding: 1.5rem; background: rgba(255,153,51,0.05); text-align: center;">
-                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Estimated Fee</div>
-                <div id="display-amount" style="font-size: 2rem; font-weight: 700; color: var(--accent);">₹0.00</div>
+
+            <div class="glass" style="margin: 1.25rem 0; padding: 1.1rem; background: #FFF6E0; text-align: center;">
+                <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.35rem;">Estimated Dakshina</div>
+                <div id="display-amount" style="font-family: var(--font-serif); font-size: 1.9rem; font-weight: 700; color: var(--maroon);">₹0.00</div>
                 <input type="hidden" name="amount" id="hidden-amount" value="0">
             </div>
 
-            <button type="button" class="btn btn-primary" style="width: 100%; font-size: 1.1rem; padding: 1.25rem;" onclick="mockRazorpayCheckout()">
+            <button type="button" class="btn btn-primary" style="width: 100%; font-size: 1.02rem; padding: 1rem;" onclick="mockRazorpayCheckout()">
                 Head to Checkout
             </button>
             <button type="submit" id="actual-submit-btn" style="display: none;"></button>
@@ -202,92 +487,92 @@
     </div>
 </div>
 
-<!-- Sankalpa Bottom Sheet (client-side modal) -->
-<div id="sankalpa-overlay" class="overlay"></div>
+<!-- Sankalpa Bottom Sheet (preserved existing quick-search UX, upgraded Sutras) -->
+<div id="sankalpa-overlay" class="overlay" onclick="closeSankalpa()"></div>
 <div id="sankalpa-sheet" class="bottom-sheet">
-    <div style="padding: 16px;">
-        <div style="width:48px; height:4px; background:#eee; border-radius:2px; margin:0 auto 12px;"></div>
-        <h3 id="sheet-title" style="color:#8B0000; margin:0 0 6px;">Enter Sankalpa Details</h3>
-        <div id="sheet-subtitle" style="color: #777; margin-bottom: 12px;"></div>
+    <div style="padding: 20px; max-width: 560px; margin: 0 auto;">
+        <div style="width:48px; height:4px; background:#D4AF37; border-radius:2px; margin:0 auto 14px;"></div>
+        <h3 id="sheet-title" style="color: var(--maroon); margin:0 0 6px;">Enter Sankalpa Details</h3>
+        <div id="sheet-subtitle" style="color: var(--primary); font-weight: 600; margin-bottom: 14px;"></div>
 
         <div style="display:grid; gap:10px;">
-            <select id="sankalpa-veda" class="form-control" style="padding:10px; border-radius:8px; border:1px solid #ddd;">
+            <select id="sankalpa-veda" class="form-control">
                 <option value="">Select Veda</option>
                 <option>Rig</option>
                 <option>Yajur</option>
                 <option>Sama</option>
                 <option>Atharvana</option>
             </select>
-            <select id="sankalpa-sutra" class="form-control" style="padding:10px; border-radius:8px; border:1px solid #ddd;">
+            <select id="sankalpa-sutra" class="form-control">
                 <option value="">Select Sutra</option>
                 <option>Apastamba</option>
                 <option>Bodhayana</option>
+                <option>Drahyayana</option>
                 <option>Katyayana</option>
                 <option>Other / Don't Know</option>
             </select>
-            <input id="sankalpa-gotra" placeholder="Gotra" class="form-control" style="padding:10px; border-radius:8px; border:1px solid #ddd;">
-            <input id="sankalpa-name" placeholder="Sharmaanamam (Your Name)" class="form-control" style="padding:10px; border-radius:8px; border:1px solid #ddd; text-transform: capitalize;">
-            <button class="btn btn-primary" style="background:#8B0000; width:100%; padding:12px; border-radius:8px;" onclick="findPriestsFromSankalpa()">Find Priests</button>
-            <button class="btn btn-ghost" style="width:100%; padding:10px; border-radius:8px;" onclick="closeSankalpa()">Cancel</button>
+            <input id="sankalpa-gotra" placeholder="Gotra" class="form-control">
+            <input id="sankalpa-name" placeholder="Sharmaanamam (Your Name)" class="form-control" style="text-transform: capitalize;">
+            <button class="btn btn-maroon" style="width:100%;" onclick="findPriestsFromSankalpa()">Find Matching Vathyaars</button>
+            <button class="btn btn-ghost" style="width:100%;" onclick="closeSankalpa()">Cancel</button>
         </div>
     </div>
 </div>
 
 <!-- Booking Modal Step 2: Razorpay Mock Checkout -->
 <div class="razorpay-mock-overlay" id="razorpay-modal">
-    <div class="razorpay-window glass fade-in" style="border: 1px solid var(--primary); box-shadow: 0 0 50px rgba(255,153,51,0.2);">
-        <div class="razorpay-header" style="background: linear-gradient(45deg, #3399cc, #287a9e); border-bottom: none;">
+    <div class="razorpay-window fade-in">
+        <div class="razorpay-header">
             <div>
-                <h4 style="margin:0; font-family: 'Outfit';">Book a Vaathyaar Checkout</h4>
-                <small id="razorpay-amount" style="font-size: 1.1rem; font-weight: 600;"></small>
+                <h4 style="margin:0;">BookAVathyaar Checkout</h4>
+                <small id="razorpay-amount" style="font-size: 1.05rem; font-weight: 600; color: #FFFDF7;"></small>
             </div>
-            <button onclick="closeRazorpay()" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            <button class="close-modal" onclick="closeRazorpay()">&times;</button>
         </div>
-        <div class="razorpay-body" style="background: white; color: #333;">
-            <p style="font-weight:700; margin-bottom:1.5rem; font-size:0.8rem; color:#888; letter-spacing: 1px;">PAYMENT METHODS</p>
-            
-            <div class="payment-option" id="opt-online" onclick="selectPayment('online')" style="padding: 0; border: 1px solid #eee;">
-                <div style="background:#f0f7ff; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
+        <div class="razorpay-body" style="background: #FFFDF7; color: var(--text-main);">
+            <p style="font-weight:700; margin-bottom:1.1rem; font-size:0.78rem; color: var(--text-muted); letter-spacing: 1px;">PAYMENT METHODS</p>
+
+            <div class="payment-option" id="opt-online" onclick="selectPayment('online')">
+                <div style="background:#FFF6E0; padding: 1.1rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
                     <div style="font-size: 1.5rem;">📱</div>
                     <div>
-                        <div style="font-weight:700; font-size: 1rem; color: #333;">UPI / Netbanking</div>
-                        <small style="color:#666;">Google Pay, PhonePe, etc.</small>
+                        <div style="font-weight:700; font-size: 0.96rem; color: var(--maroon);">UPI / Netbanking</div>
+                        <small style="color: var(--text-muted);">Google Pay, PhonePe, BHIM UPI</small>
                     </div>
                 </div>
             </div>
 
-            <div class="payment-option" id="opt-card" onclick="selectPayment('card')" style="padding: 0; border: 1px solid #eee; margin-top: 1rem;">
-                <div style="background:#f0f7ff; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
+            <div class="payment-option" id="opt-card" onclick="selectPayment('card')" style="margin-top: 0.85rem;">
+                <div style="background:#FFF6E0; padding: 1.1rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
                     <div style="font-size: 1.5rem;">💳</div>
                     <div>
-                        <div style="font-weight:700; font-size: 1rem; color: #333;">Card Payment (Credit/Debit)</div>
-                        <small style="color:#666;">Visa, Mastercard, etc.</small>
+                        <div style="font-weight:700; font-size: 0.96rem; color: var(--maroon);">Card Payment (Credit/Debit)</div>
+                        <small style="color: var(--text-muted);">Visa, Mastercard, RuPay</small>
                     </div>
                 </div>
             </div>
 
-            <div id="card-form" class="card-details-form" style="padding: 1rem; background: #f8f9fa; border-radius: 8px; margin-top: 1rem;">
+            <div id="card-form" class="card-details-form" style="padding: 0 0.25rem;">
                 <div class="form-group" style="margin-bottom:0.75rem;">
-                    <input type="text" placeholder="Card Number" class="form-control" style="background:#fff; color:#333; border:1px solid #ddd;">
+                    <input type="text" placeholder="Card Number" class="form-control">
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
-                    <input type="text" placeholder="MM/YY" class="form-control" style="background:#fff; color:#333; border:1px solid #ddd;">
-                    <input type="password" placeholder="CVV" class="form-control" style="background:#fff; color:#333; border:1px solid #ddd;">
+                    <input type="text" placeholder="MM/YY" class="form-control">
+                    <input type="password" placeholder="CVV" class="form-control">
                 </div>
             </div>
 
-            <button class="razorpay-btn" id="pay-btn" onclick="processPayment()" style="padding: 1.25rem; font-size: 1.1rem; margin-top: 2rem;">Pay Now</button>
-            <p style="text-align:center; margin-top:1.5rem; font-size:0.7rem; color:#bbb; text-transform: uppercase; letter-spacing: 1px;">
-                Secured by Razorpay <span style="color:#3399cc;">🛡️</span>
+            <button class="razorpay-btn" id="pay-btn" onclick="processPayment()" style="margin-top: 1.5rem;">Pay Now</button>
+            <p style="text-align:center; margin-top:1rem; font-size:0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">
+                Secured by Razorpay 🛡️
             </p>
         </div>
     </div>
 </div>
-
-
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/ritual_tools.js') }}"></script>
 <script>
     let selectedPayment = null;
     let currentPriestServices = [];
@@ -295,15 +580,13 @@
     function openBookingModal(priestId, priestName, servicesJson) {
         document.getElementById('modal-priest-name').innerText = priestName;
         document.getElementById('booking-form').action = "{{ url_for('book_priest', priest_id=0) }}".replace('0', priestId);
-        
-        // Parse services
+
         try {
             currentPriestServices = typeof servicesJson === 'string' ? JSON.parse(servicesJson) : servicesJson;
         } catch(e) {
             currentPriestServices = [];
         }
 
-        // Populate datalist
         const datalist = document.getElementById('priest-services');
         datalist.innerHTML = '';
         currentPriestServices.forEach(s => {
@@ -312,22 +595,20 @@
             datalist.appendChild(opt);
         });
 
-        // Reset fields
         document.getElementById('ritual-input').value = '';
         document.getElementById('ritual-error').style.display = 'none';
         document.getElementById('display-amount').innerText = '₹0.00';
         document.getElementById('hidden-amount').value = '0';
-        
-        // Auto-fill if only one service exists
+
         if (currentPriestServices.length === 1) {
             document.getElementById('ritual-input').value = currentPriestServices[0].name;
             updateBookingAmount();
         }
-        
+
         const now = new Date();
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         document.getElementById('ritual-date').min = now.toISOString().slice(0, 16);
-        
+
         document.getElementById('booking-modal').classList.add('active');
     }
 
@@ -336,7 +617,6 @@
         const error = document.getElementById('ritual-error');
         const display = document.getElementById('display-amount');
         const hidden = document.getElementById('hidden-amount');
-        const payBtns = document.querySelectorAll('.razorpay-btn, .btn-success');
 
         const val = input.value.trim().toLowerCase();
         const service = currentPriestServices.find(s => s.name.toLowerCase() === val);
@@ -353,8 +633,7 @@
             const amt = Number(service.amount);
             display.innerText = '₹' + amt.toLocaleString('en-IN');
             hidden.value = amt;
-            
-            // Update Razorpay modal amounts too
+
             document.querySelectorAll('.razorpay-header small, #pay-btn').forEach(el => {
                 if (el.id === 'pay-btn') el.innerText = `Pay ₹${amt.toLocaleString('en-IN')}`;
                 else el.innerText = `₹${amt.toLocaleString('en-IN')}`;
@@ -382,12 +661,11 @@
         }
 
         const form = document.getElementById('booking-form');
-        if(!form.checkValidity()) {
+        if (!form.checkValidity()) {
             form.reportValidity();
             return;
         }
-        
-        // Close Step 1 and open Step 2
+
         document.getElementById('booking-modal').classList.remove('active');
         document.getElementById('razorpay-modal').classList.add('active');
     }
@@ -396,7 +674,6 @@
         document.getElementById('razorpay-modal').classList.remove('active');
     }
 
-    // Pooja accordion behaviors and Sankalpa bottom sheet
     function togglePoojaAccordion() {
         const list = document.getElementById('pooja-list');
         const icon = document.getElementById('pooja-toggle-icon');
@@ -410,7 +687,6 @@
     }
 
     function openSankalpaSheet(poojaName) {
-        // build sheet content dynamically
         const sheet = document.getElementById('sankalpa-sheet');
         const overlay = document.getElementById('sankalpa-overlay');
         sheet.querySelector('#sheet-title').innerText = 'Enter Sankalpa Details';
@@ -434,19 +710,16 @@
         const veda = sheet.querySelector('#sankalpa-veda').value;
         const sutra = sheet.querySelector('#sankalpa-sutra').value;
         const gotra = sheet.querySelector('#sankalpa-gotra').value.trim();
-        const name = sheet.querySelector('#sankalpa-name').value.trim();
         if (!veda || !sutra || !gotra) {
             alert('Please fill all required fields (name is optional for search).');
             return;
         }
-        // Close and navigate to server-side dashboard with query params to show priests
         const params = new URLSearchParams();
         params.set('pooja', sheet.dataset.pooja);
         params.set('veda', veda);
         params.set('sutra', sutra);
         params.set('gotra', gotra);
-        // navigate to dashboard with search params
-        window.location.href = '{{ url_for('normal_dashboard') }}' + '?' + params.toString();
+        window.location.href = '{{ url_for("normal_dashboard") }}' + '?' + params.toString();
     }
 
     function selectPayment(type) {
@@ -457,7 +730,7 @@
 
         const payBtn = document.getElementById('pay-btn');
 
-        if(type === 'online') {
+        if (type === 'online') {
             document.getElementById('opt-online').classList.add('active');
             payBtn.innerText = "Pay via UPI App";
         } else {
@@ -468,14 +741,12 @@
     }
 
     function processPayment() {
-        if(!selectedPayment) {
+        if (!selectedPayment) {
             alert('Please select a payment method');
             return;
         }
 
         const btn = document.getElementById('pay-btn');
-        
-        // Card validation
         if (selectedPayment === 'card') {
             const cardNo = document.querySelector('#card-form input[placeholder="Card Number"]').value;
             const expiry = document.querySelector('#card-form input[placeholder="MM/YY"]').value;
@@ -487,18 +758,16 @@
             }
         }
 
-        const originalText = btn.innerText;
         btn.disabled = true;
-        
+
         if (selectedPayment === 'online') {
             btn.innerText = 'Redirecting to UPI App...';
-            // Simulate opening GPay/PhonePe
             setTimeout(() => {
                 btn.innerText = 'Payment Success! ✅';
                 setTimeout(() => {
                     document.getElementById('actual-submit-btn').click();
                 }, 1000);
-            }, 2000);
+            }, 1500);
         } else {
             btn.innerText = 'Authorizing Card...';
             setTimeout(() => {
@@ -506,7 +775,7 @@
                 setTimeout(() => {
                     document.getElementById('actual-submit-btn').click();
                 }, 1000);
-            }, 2000);
+            }, 1500);
         }
     }
 
@@ -516,7 +785,7 @@
 
         if (!navigator.geolocation) {
             alert("Geolocation is not supported by your browser");
-            btnText.innerText = "📍 Locate Nearest";
+            btnText.innerText = "📍 Find Priests Near Me";
             return;
         }
 
@@ -529,7 +798,7 @@
             (error) => {
                 console.error("Error getting location:", error);
                 alert("Unable to retrieve your location. Please ensure location services are enabled.");
-                btnText.innerText = "📍 Locate Nearest";
+                btnText.innerText = "📍 Find Priests Near Me";
             }
         );
     }

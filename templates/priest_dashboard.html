@@ -5,18 +5,18 @@
         <h1>Welcome, Acharya {{ current_user.name }}</h1>
         <p style="color: rgba(255,255,255,0.8); font-size: 1.1rem; margin-bottom: 2rem;">Your dedication to dharma brings peace to many. Manage your upcoming rituals here.</p>
         
-        <div style="display: flex; gap: 2rem; justify-content: center; margin-top: 2rem;">
-            <div class="glass" style="padding: 1rem 2rem; text-align: center;">
-                <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">₹{{ bookings|selectattr('is_finished')|sum(attribute='amount')|int }}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Earnings</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.75rem;">
+            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
+                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">₹{{ bookings|selectattr('is_finished')|sum(attribute='amount')|int }}</div>
+                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Total Dakshina</div>
             </div>
-            <div class="glass" style="padding: 1rem 2rem; text-align: center;">
-                <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">{{ bookings|selectattr('is_finished')|list|length }}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Rituals Completed</div>
+            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
+                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">{{ bookings|selectattr('is_finished')|list|length }}</div>
+                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Rituals Completed</div>
             </div>
-            <div class="glass" style="padding: 1rem 2rem; text-align: center;">
-                <div style="font-size: 1.5rem; font-weight: 700; color: var(--success);">4.9★</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Client Rating</div>
+            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
+                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">4.9★</div>
+                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Client Rating</div>
             </div>
         </div>
     </div>

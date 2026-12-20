@@ -1,15 +1,59 @@
 {% extends 'base.html' %}
 {% block content %}
 <main class="guide-page fade-in">
-    <div class="hero" style="padding: 2.5rem 1.5rem; margin-bottom: 1.75rem;">
+    <div class="hero" style="padding: 2.3rem 1.5rem; margin-bottom: 1.5rem;">
         <div class="hero-content">
-            <div class="hero-eyebrow">📿 Interactive Vedic Meditation</div>
+            <div class="hero-eyebrow">📿 Sacred Meditation &amp; Custom Sadhana</div>
             <h1>108-Bead Digital Japa Mala</h1>
-            <p style="font-size: 1rem;">Tap the mala or press Spacebar to slide each bead forward with gentle wooden-bead resonance, temple bell milestones, and synchronized multi-script mantras.</p>
+            <p style="font-size: 0.98rem; margin-bottom: 1.15rem;">Chant built-in Vedic mantras or create your own <strong>Custom Mantras</strong> with Rudraksha/Tulasi beads, Web Audio wooden-bead &amp; temple-bell sound, Auto-Chant Pacer, Tanpura Shruti drone, and daily Sadhana streak tracking.</p>
+            <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.65rem;">
+                <button type="button" class="btn btn-gold btn-sm" onclick="openCustomMantraModal()">✨ + Add Custom Mantra</button>
+                <button type="button" id="japa-focus-btn" class="btn btn-ghost btn-sm" onclick="toggleJapaFocusMode()">🪷 Focus Mode</button>
+            </div>
         </div>
     </div>
 
-    <div class="japa-layout">
+    <!-- Daily Sadhana Streak Banner -->
+    <div class="sadhana-strip fade-in">
+        <div class="sadhana-metric">
+            <span class="sadhana-metric-icon">🔥</span>
+            <div>
+                <div id="japa-streak-val" class="sadhana-metric-val">0 Days</div>
+                <div class="sadhana-metric-lbl">Daily Streak</div>
+            </div>
+        </div>
+        <div class="sadhana-metric">
+            <span class="sadhana-metric-icon">☀️</span>
+            <div>
+                <div id="japa-today-val" class="sadhana-metric-val">0</div>
+                <div class="sadhana-metric-lbl">Chants Today</div>
+            </div>
+        </div>
+        <div class="sadhana-metric">
+            <span class="sadhana-metric-icon">📿</span>
+            <div>
+                <div id="japa-custom-count-val" class="sadhana-metric-val">0</div>
+                <div class="sadhana-metric-lbl">Custom Mantras</div>
+            </div>
+        </div>
+        <div class="sadhana-metric" style="flex: 1.4; min-width: 190px;">
+            <div style="width:100%;">
+                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--maroon); font-weight:700; margin-bottom:0.3rem;">
+                    <span>Target per Round</span>
+                    <span id="japa-target-label">108 Beads</span>
+                </div>
+                <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                    <button type="button" class="script-tab-btn target-btn" data-target="11" onclick="setJapaTarget(11)">11</button>
+                    <button type="button" class="script-tab-btn target-btn" data-target="21" onclick="setJapaTarget(21)">21</button>
+                    <button type="button" class="script-tab-btn target-btn" data-target="54" onclick="setJapaTarget(54)">54</button>
+                    <button type="button" class="script-tab-btn target-btn active" data-target="108" onclick="setJapaTarget(108)">108</button>
+                    <button type="button" class="script-tab-btn target-btn" data-target="1008" onclick="setJapaTarget(1008)">1008</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="japa-main-layout" class="japa-layout">
         <!-- Left: Interactive 108-Bead Mala Visual -->
         <section class="mala-stage-card" aria-label="108 Bead Japa Mala Counter">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
@@ -17,17 +61,36 @@
                     <button type="button" class="studio-mode-btn active" id="bead-rudraksha-btn" onclick="setBeadStyle('rudraksha')">Rudraksha</button>
                     <button type="button" class="studio-mode-btn" id="bead-tulasi-btn" onclick="setBeadStyle('tulasi')">Tulasi</button>
                 </div>
-                <button type="button" id="mala-sound-btn" class="btn btn-ghost btn-sm" style="color:#F4C430; border-color:rgba(244,196,48,0.45);" onclick="toggleMalaSound()">
-                    🔔 Sound: ON
-                </button>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <button type="button" id="mala-drone-btn" class="btn btn-ghost btn-sm" style="color:#F4C430; border-color:rgba(244,196,48,0.4);" onclick="toggleMalaDrone()">
+                        🎻 Shruti: OFF
+                    </button>
+                    <button type="button" id="mala-sound-btn" class="btn btn-ghost btn-sm" style="color:#F4C430; border-color:rgba(244,196,48,0.4);" onclick="toggleMalaSound()">
+                        🔔 Sound: ON
+                    </button>
+                </div>
             </div>
 
             <div id="mala-svg-wrap" class="mala-svg-wrap" role="button" tabindex="0" aria-label="Advance Japa Mala bead">
                 <svg id="japa-mala-svg" viewBox="0 0 360 390" width="100%" xmlns="http://www.w3.org/2000/svg"></svg>
                 <div class="mala-counter-overlay">
                     <div id="mala-count-big" class="mala-count-big">0</div>
-                    <div class="mala-count-sub">of 108 beads</div>
+                    <div id="mala-count-sub" class="mala-count-sub">of 108 beads</div>
                     <div class="mala-tap-hint">Tap or Press Space</div>
+                </div>
+            </div>
+
+            <!-- Auto-Chant Guided Pacer Bar -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; padding:0.65rem 0.85rem; background:rgba(255,253,247,0.08); border:1px solid rgba(212,175,55,0.35); border-radius:14px;">
+                <button type="button" id="mala-pacer-btn" class="btn btn-gold btn-sm" onclick="toggleAutoPacer()">▶ Auto-Pacer</button>
+                <div style="display:flex; align-items:center; gap:0.4rem;">
+                    <label for="mala-pacer-speed" style="font-size:0.74rem; color:rgba(255,250,238,0.8);">Pace:</label>
+                    <select id="mala-pacer-speed" class="form-control" style="width:auto; padding:0.28rem 0.55rem; font-size:0.78rem;" onchange="updateAutoPacerSpeed(this.value)">
+                        <option value="2000">2s / bead</option>
+                        <option value="3500" selected>3.5s / bead</option>
+                        <option value="5000">5s / bead</option>
+                        <option value="8000">8s / bead</option>
+                    </select>
                 </div>
             </div>
 
@@ -46,23 +109,29 @@
                 </div>
             </div>
 
-            <div style="display:flex; gap:0.65rem; margin-top:1rem;">
+            <div style="display:flex; gap:0.65rem; margin-top:0.9rem;">
                 <button type="button" class="btn btn-gold" style="flex:2;" onclick="advanceJapaBead()">+ Count Bead</button>
-                <button type="button" class="btn btn-ghost btn-sm" style="flex:1; color:#FFFDF7; border-color:rgba(244,196,48,0.35);" onclick="resetCurrentMala()">Reset 108</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="flex:1; color:#FFFDF7; border-color:rgba(244,196,48,0.35);" onclick="resetCurrentMala()">Reset Round</button>
             </div>
         </section>
 
-        <!-- Right: Multi-Script Mantra Display & Word-by-Word Meanings -->
-        <section class="mantra-display-card" aria-label="Synchronized Multi-Script Mantra">
+        <!-- Right: Multi-Script Mantra Display & Custom Mantra Manager -->
+        <section id="japa-mantra-panel" class="mantra-display-card" aria-label="Synchronized Multi-Script Mantra">
             <div class="form-group">
-                <label for="japa-mantra-select">Select Sacred Mantra</label>
-                <select id="japa-mantra-select" class="form-control" onchange="selectJapaMantra(this.value)">
-                    <option value="gayatri">Gayatri Mantra (गायत्री मन्त्रः)</option>
-                    <option value="mrityunjaya">Maha Mrityunjaya Mantra (महामृत्युञ्जय मन्त्रः)</option>
-                    <option value="narayanaya">Om Namo Narayanaya (अष्टाक्षरी मन्त्रः)</option>
-                    <option value="shivaya">Om Namah Shivaya (पञ्चाक्षरी मन्त्रः)</option>
-                    <option value="lalitha">Lalitha Sahasranamam (ललिता सहस्रनाम)</option>
-                </select>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.45rem; flex-wrap:wrap;">
+                    <label for="japa-mantra-select" style="margin:0;">Select Sacred or Custom Mantra</label>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openCustomMantraModal()">+ Add Custom Mantra</button>
+                </div>
+                <select id="japa-mantra-select" class="form-control" onchange="selectJapaMantra(this.value)"></select>
+            </div>
+
+            <!-- Edit/Delete Bar shown only when a Custom Mantra is active -->
+            <div id="custom-mantra-actions" style="display:none; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.6rem 0.85rem; margin-bottom:0.9rem; background:rgba(255,107,0,0.08); border:1px solid rgba(255,107,0,0.3); border-radius:12px;">
+                <span style="font-size:0.82rem; font-weight:700; color:var(--maroon);">✨ Your Custom Mantra</span>
+                <div style="display:flex; gap:0.45rem;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="editActiveCustomMantra()">✏️ Edit</button>
+                    <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger); border-color:rgba(198,40,40,0.35);" onclick="deleteActiveCustomMantra()">🗑️ Delete</button>
+                </div>
             </div>
 
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
@@ -73,30 +142,102 @@
                 <span id="japa-progress-badge" class="badge badge-gold">0 / 108</span>
             </div>
 
-            <div class="script-block">
+            <div id="japa-block-devanagari" class="script-block">
                 <div class="script-block-label">Devanagari (संस्कृतम्)</div>
                 <div id="japa-script-devanagari" class="script-devanagari" style="font-size: 1.15rem; font-weight: 600; color: var(--maroon-deep); line-height: 1.7;"></div>
             </div>
 
-            <div class="script-block">
+            <div id="japa-block-tamil" class="script-block">
                 <div class="script-block-label">Tamil (தமிழ்)</div>
                 <div id="japa-script-tamil" class="script-tamil" style="font-size: 1.04rem; font-weight: 600; color: var(--maroon); line-height: 1.75;"></div>
             </div>
 
             <div class="script-block">
-                <div class="script-block-label">English Transliteration</div>
+                <div class="script-block-label">English Transliteration / Chant Text</div>
                 <div id="japa-script-english" style="font-size: 0.98rem; font-weight: 500; color: var(--text-main); line-height: 1.65;"></div>
             </div>
 
             <div style="margin-top: 1.1rem;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.4rem;">
-                    <h3 style="color: var(--maroon); font-size: 1rem;">Word-by-Word Meaning</h3>
-                    <span style="font-size: 0.78rem; color: var(--text-muted);">Padachheda &amp; Essence</span>
+                    <h3 style="color: var(--maroon); font-size: 1rem;">Meaning &amp; Sankalpa Essence</h3>
+                    <span id="japa-mantra-lifetime" style="font-size: 0.78rem; color: var(--primary); font-weight: 700;"></span>
                 </div>
                 <p id="japa-mantra-summary" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;"></p>
                 <div id="japa-word-meanings" class="word-meaning-grid"></div>
             </div>
         </section>
+    </div>
+
+    <!-- Custom Mantra Creator / Editor Modal -->
+    <div class="modal-overlay" id="custom-mantra-modal">
+        <div class="modal fade-in" style="max-width: 540px;">
+            <div class="modal-header">
+                <h3 id="custom-mantra-modal-title">✨ Add Custom Mantra to Japa Mala</h3>
+                <button class="close-modal" onclick="closeCustomMantraModal()">×</button>
+            </div>
+            <form id="custom-mantra-form" style="padding: 1.5rem;" onsubmit="saveCustomMantra(event)">
+                <input type="hidden" id="cm-edit-id" value="">
+
+                <div style="margin-bottom: 1rem;">
+                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--maroon); margin-bottom: 0.4rem;">Quick 1-Tap Presets (or type your own below):</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                        <button type="button" class="script-tab-btn" onclick="fillCustomPreset('ganapathi')">🐘 Om Gam Ganapataye</button>
+                        <button type="button" class="script-tab-btn" onclick="fillCustomPreset('murugan')">🦚 Om Saravana Bhava</button>
+                        <button type="button" class="script-tab-btn" onclick="fillCustomPreset('hanuman')">🙏 Om Hanumate Namaha</button>
+                        <button type="button" class="script-tab-btn" onclick="fillCustomPreset('rama')">🏹 Sri Rama Jaya Rama</button>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <div class="form-group">
+                        <label for="cm-title">Mantra Name *</label>
+                        <input type="text" id="cm-title" class="form-control" placeholder="e.g. Subramanya Moola Mantra" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cm-deity">Deity / Lineage</label>
+                        <input type="text" id="cm-deity" class="form-control" placeholder="e.g. Lord Murugan · Personal">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="cm-english">Mantra Text (English / Transliteration) *</label>
+                    <textarea id="cm-english" class="form-control" rows="2" placeholder="Enter the mantra you wish to chant..." required></textarea>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <div class="form-group">
+                        <label for="cm-devanagari">Devanagari Script (optional)</label>
+                        <textarea id="cm-devanagari" class="form-control script-devanagari" rows="2" placeholder="ॐ ..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="cm-tamil">Tamil Script (optional)</label>
+                        <textarea id="cm-tamil" class="form-control script-tamil" rows="2" placeholder="ஓம் ..."></textarea>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 0.75rem;">
+                    <div class="form-group">
+                        <label for="cm-meaning">Meaning / Sankalpa Note (optional)</label>
+                        <input type="text" id="cm-meaning" class="form-control" placeholder="e.g. For inner clarity, courage, and peace">
+                    </div>
+                    <div class="form-group">
+                        <label for="cm-target">Target Beads</label>
+                        <select id="cm-target" class="form-control">
+                            <option value="11">11</option>
+                            <option value="21">21</option>
+                            <option value="54">54</option>
+                            <option value="108" selected>108</option>
+                            <option value="1008">1008</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:0.65rem; margin-top: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:2;">Save &amp; Start Chanting</button>
+                    <button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeCustomMantraModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
     </div>
 </main>
 {% endblock %}

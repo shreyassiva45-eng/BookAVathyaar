@@ -7,7 +7,7 @@ from sqlalchemy import text
 from models import db, User, Booking
 import json
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'purohit_super_secret_key_123!'
@@ -165,6 +165,7 @@ def normal_dashboard():
     gotra = (request.args.get('gotra') or '').strip()
     sampradaya = (request.args.get('sampradaya') or '').strip()
     language = (request.args.get('language') or '').strip()
+    available_only = (request.args.get('available_only') or '').strip().lower() in ('1', 'true', 'on', 'yes')
     
     priests = User.query.filter_by(role='priest').all()
 
@@ -228,6 +229,9 @@ def normal_dashboard():
             if p.languages and lang_key in p.languages.lower()
         ]
 
+    if available_only:
+        priests = [p for p in priests if (p.is_available is None or p.is_available)]
+
     # If location provided, compute distance and sort
     if user_lat is not None and user_lng is not None:
         for p in priests:
@@ -235,7 +239,7 @@ def normal_dashboard():
         priests.sort(key=lambda x: x.distance)
 
     # Show priest cards when any search/filter or location query was performed
-    show_priests = bool(pooja or veda or sutra or sampradaya or language or (user_lat is not None and user_lng is not None))
+    show_priests = bool(pooja or veda or sutra or sampradaya or language or available_only or (user_lat is not None and user_lng is not None))
 
     return render_template(
         'normal_dashboard.html',
@@ -248,7 +252,8 @@ def normal_dashboard():
         search_sutra=sutra,
         search_gotra=gotra,
         search_sampradaya=sampradaya,
-        search_language=language
+        search_language=language,
+        search_available_only=available_only
     )
 
 @app.route('/book_priest/<int:priest_id>', methods=['POST'])
@@ -323,7 +328,77 @@ def finish_booking(booking_id):
 def priest_dashboard():
     if current_user.role != 'priest': return redirect(url_for('index'))
     bookings = Booking.query.filter_by(priest_id=current_user.id).order_by(Booking.created_at.desc()).all()
-    return render_template('priest_dashboard.html', bookings=bookings)
+
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    tomorrow_str = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+
+    today_count = sum(1 for b in bookings if b.date and b.date.startswith(today_str) and b.status != 'rejected')
+    tomorrow_count = sum(1 for b in bookings if b.date and b.date.startswith(tomorrow_str) and b.status != 'rejected')
+    pending_count = sum(1 for b in bookings if b.status == 'awaiting')
+    confirmed_count = sum(1 for b in bookings if b.status == 'confirmed' and not b.is_finished)
+    completed_bookings = [b for b in bookings if b.is_finished]
+    conveyance_rate = float(current_user.conveyance_fee if current_user.conveyance_fee is not None else 300.0)
+    puja_dhan_total = sum(float(b.amount or 0) for b in completed_bookings)
+    conveyance_total = len(completed_bookings) * conveyance_rate
+
+    default_slots = ['Brahma Muhurtham (5:30 - 7:30 AM)', 'Morning Pooja (7:30 - 11:00 AM)', 'Pradosham / Evening (5:00 - 8:00 PM)']
+    try:
+        saved_slots = json.loads(current_user.available_slots) if current_user.available_slots else default_slots
+        if not isinstance(saved_slots, list):
+            saved_slots = default_slots
+    except Exception:
+        saved_slots = default_slots
+
+    return render_template(
+        'priest_dashboard.html',
+        bookings=bookings,
+        today_count=today_count,
+        tomorrow_count=tomorrow_count,
+        pending_count=pending_count,
+        confirmed_count=confirmed_count,
+        completed_count=len(completed_bookings),
+        puja_dhan_total=int(puja_dhan_total),
+        conveyance_rate=int(conveyance_rate),
+        conveyance_total=int(conveyance_total),
+        total_dhan=int(puja_dhan_total + conveyance_total),
+        saved_slots=saved_slots,
+        is_available=(True if current_user.is_available is None else bool(current_user.is_available))
+    )
+
+@app.route('/priest/toggle_availability', methods=['POST'])
+@login_required
+def toggle_priest_availability():
+    if current_user.role != 'priest':
+        return jsonify({'status': 'error'}), 403
+    data = request.get_json(silent=True) or {}
+    if 'is_available' in data:
+        current_user.is_available = bool(data['is_available'])
+    else:
+        current_user.is_available = not (True if current_user.is_available is None else bool(current_user.is_available))
+    db.session.commit()
+    return jsonify({'status': 'success', 'is_available': current_user.is_available})
+
+@app.route('/priest/update_slots', methods=['POST'])
+@login_required
+def update_priest_slots():
+    if current_user.role != 'priest':
+        return jsonify({'status': 'error'}), 403
+    data = request.get_json(silent=True) or {}
+    slots = data.get('slots')
+    conveyance_fee = data.get('conveyance_fee')
+    if isinstance(slots, list):
+        current_user.available_slots = json.dumps(slots)
+    if conveyance_fee is not None:
+        try:
+            current_user.conveyance_fee = max(0.0, float(conveyance_fee))
+        except (ValueError, TypeError):
+            pass
+    db.session.commit()
+    return jsonify({
+        'status': 'success',
+        'slots': json.loads(current_user.available_slots or '[]'),
+        'conveyance_fee': current_user.conveyance_fee
+    })
 
 @app.route('/booking/<int:booking_id>/update_status', methods=['POST'])
 @login_required
@@ -400,6 +475,12 @@ def ensure_schema_columns():
                 db.session.execute(text("ALTER TABLE user ADD COLUMN sampradaya VARCHAR(50)"))
             if 'languages' not in user_cols:
                 db.session.execute(text("ALTER TABLE user ADD COLUMN languages VARCHAR(200)"))
+            if 'is_available' not in user_cols:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN is_available BOOLEAN DEFAULT 1"))
+            if 'conveyance_fee' not in user_cols:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN conveyance_fee FLOAT DEFAULT 300.0"))
+            if 'available_slots' not in user_cols:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN available_slots TEXT"))
 
         booking_cols = {
             row[1]

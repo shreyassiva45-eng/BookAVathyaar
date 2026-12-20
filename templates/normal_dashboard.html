@@ -18,6 +18,15 @@
     </div>
 </div>
 
+<!-- Live Today's Auspicious Muhurtham & Rahu Kalam Banner -->
+<section class="card fade-in" style="padding: 1.15rem 1.4rem; margin-bottom: 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.7rem;">
+        <h3 style="color:var(--maroon); font-size:1.05rem;">🕰️ Today's Auspicious Muhurtham &amp; Rahu Kalam</h3>
+        <span class="badge badge-gold">Plan your Pooja wisely</span>
+    </div>
+    <div id="devotee-muhurtham-banner"></div>
+</section>
+
 <!-- Sampradaya, Veda, Sutra & Language Filter Bar -->
 <section class="filter-bar-card fade-in" aria-label="Filter Vathyaars by Tradition">
     <div class="section-header" style="margin-bottom: 1rem;">
@@ -86,6 +95,14 @@
             </select>
         </div>
 
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="filter-available">Availability</label>
+            <select id="filter-available" name="available_only" class="form-control">
+                <option value="">All Vathyaars</option>
+                <option value="1" {% if search_available_only %}selected{% endif %}>● Online / Available Now</option>
+            </select>
+        </div>
+
         <div>
             <button type="submit" class="btn btn-primary" style="width: 100%; height: 46px;">Search Vathyaars</button>
         </div>
@@ -136,6 +153,11 @@
             <div class="priest-info">
                 <h3>{{ priest.name }}</h3>
                 <div class="priest-meta">
+                    {% if priest.is_available is none or priest.is_available %}
+                    <span class="badge badge-confirmed">● Available Now</span>
+                    {% else %}
+                    <span class="badge badge-rejected">○ Offline</span>
+                    {% endif %}
                     {% if priest.distance is defined and priest.distance < 100000 %}
                     <span class="badge badge-confirmed">
                         {{ "%.1f"|format(priest.distance) }} km away
@@ -573,6 +595,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/ritual_tools.js') }}"></script>
+<script src="{{ url_for('static', filename='js/priest_studio.js') }}"></script>
 <script>
     let selectedPayment = null;
     let currentPriestServices = [];

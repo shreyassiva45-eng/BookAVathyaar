@@ -1,7 +1,7 @@
-const CACHE_NAME = 'purohit-cache-v3';
+const CACHE_NAME = 'purohit-cache-v4';
 const ASSETS_TO_CACHE = [
   '/',
-  '/static/css/style.css?v=3',
+  '/static/css/style.css?v=4',
   '/static/images/logo.png',
   '/static/js/splash.js'
 ];

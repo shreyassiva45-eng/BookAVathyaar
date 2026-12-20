@@ -1,149 +1,345 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="hero fade-in">
-    <div class="hero-content">
-        <h1>Welcome, Acharya {{ current_user.name }}</h1>
-        <p style="color: rgba(255,255,255,0.8); font-size: 1.1rem; margin-bottom: 2rem;">Your dedication to dharma brings peace to many. Manage your upcoming rituals here.</p>
-        
-        <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.75rem;">
-            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
-                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">₹{{ bookings|selectattr('is_finished')|sum(attribute='amount')|int }}</div>
-                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Total Dakshina</div>
-            </div>
-            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
-                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">{{ bookings|selectattr('is_finished')|list|length }}</div>
-                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Rituals Completed</div>
-            </div>
-            <div style="padding: 1rem 1.75rem; text-align: center; background: rgba(255, 253, 247, 0.12); border: 1px solid rgba(244, 196, 48, 0.45); border-radius: 16px;">
-                <div style="font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; color: #F4C430;">4.9★</div>
-                <div style="font-size: 0.75rem; color: rgba(255, 250, 238, 0.82); text-transform: uppercase;">Client Rating</div>
+<!-- Acharya Partner Sanctum Header -->
+<div class="hero fade-in" style="padding: 2.3rem 1.75rem; margin-bottom: 1.5rem; text-align: left;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.25rem; position:relative; z-index:1;">
+        <div>
+            <div class="hero-eyebrow" style="margin-bottom:0.65rem;">🙏 नमस्ते · Acharya Partner Studio</div>
+            <h1 style="margin-bottom:0.35rem; font-size: clamp(1.75rem, 3.8vw, 2.5rem);">Welcome back, Acharya {{ current_user.name }}</h1>
+            <p style="font-size: 0.96rem;">Manage bookings, Sankalpa briefs, live visibility, Muhurtham slots, and Dakshina (Dhan) ledger from one sacred workspace.</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.6rem;">
+            <span id="priest-online-pill" class="online-status-pill {% if is_available %}is-online{% else %}is-offline{% endif %}">
+                {% if is_available %}● Online · Bookable{% else %}○ Offline · Paused{% endif %}
+            </span>
+            <div style="font-size:0.8rem; color:rgba(255,250,238,0.82);">
+                {{ current_user.veda or 'Vedic Scholar' }}{% if current_user.sutra %} · {{ current_user.sutra }}{% endif %}{% if current_user.sampradaya %} · {{ current_user.sampradaya }}{% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<div class="dashboard-grid">
-    <!-- Incoming Requests -->
-    <div class="fade-in" style="animation-delay: 0.1s;">
-        <h2 class="column-header" style="color: var(--primary);">New Requests</h2>
-        {% for b in bookings if b.status == 'awaiting' %}
-        <div class="card glass" style="margin-bottom: 1.5rem; border-left: 4px solid var(--primary);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div>
-                    <h3 style="margin: 0; font-size: 1.1rem;">{{ b.normal_user.name }}</h3>
-                    <span class="badge badge-awaiting">Pending Approval</span>
-                </div>
-                <div style="text-align: right;">
-                    <div style="font-weight: 700; color: var(--success); font-size: 1.2rem;">₹{{ b.amount }}</div>
+<!-- Visibility Status Toggle + Dashboard Overview Grid -->
+<div class="partner-top-grid fade-in">
+    <!-- Live Availability Card -->
+    <div class="card" style="padding: 1.35rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+            <div>
+                <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted);">🛡️ Visibility Status</div>
+                <div id="priest-avail-text" style="font-family:var(--font-serif); font-size:1.15rem; font-weight:700; color:{% if is_available %}var(--success){% else %}var(--danger){% endif %}; margin-top:0.2rem;">
+                    {% if is_available %}Available for Devotees{% else %}Temporarily Unavailable{% endif %}
                 </div>
             </div>
-            <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
-                <div style="display: flex; gap: 0.5rem;">📅 <span>{{ b.date }}</span></div>
-                <div style="display: flex; gap: 0.5rem;">🕯️ <span>{{ b.ritual }}</span></div>
-                <div style="display: flex; gap: 0.5rem;">📍 <span>{{ b.location_address }}</span></div>
-            </div>
-            <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                <button type="submit" name="action" value="accept" class="btn btn-primary">Accept</button>
-                <button type="submit" name="action" value="reject" class="btn btn-ghost">Decline</button>
-            </form>
+            <label class="temple-switch" aria-label="Toggle online availability">
+                <input type="checkbox" id="priest-avail-toggle" {% if is_available %}checked{% endif %} onchange="togglePriestAvailability(this)">
+                <span class="temple-switch-slider"></span>
+            </label>
         </div>
-        {% else %}
-        <div class="card glass" style="text-align: center; padding: 2rem;">
-            <p style="color: var(--text-muted);">No new requests.</p>
+        <div id="priest-avail-sub" style="font-size:0.83rem; color:var(--text-muted);">
+            {% if is_available %}✓ Devotees can discover and book rituals with you right now.{% else %}Paused from new instant bookings until you switch back online.{% endif %}
         </div>
-        {% endfor %}
     </div>
 
-    <!-- Confirmed Gigs -->
-    <div class="fade-in" style="animation-delay: 0.2s;">
-        <h2 class="column-header" style="color: var(--success);">Upcoming Gigs</h2>
-        {% for b in bookings if b.status == 'confirmed' %}
-        <div class="card glass" style="margin-bottom: 1.5rem; border-left: 4px solid var(--success);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <h3 style="margin: 0; font-size: 1.1rem;">{{ b.normal_user.name }}</h3>
-                <span class="badge badge-confirmed">Confirmed</span>
-            </div>
-            
-            <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
-                <div style="display: flex; gap: 0.5rem;">📅 <span>{{ b.date }}</span></div>
-                <div style="display: flex; gap: 0.5rem;">🕯️ <span>{{ b.ritual }}</span></div>
-                <div style="display: flex; gap: 0.5rem;">📍 <span>{{ b.location_address }}</span></div>
-            </div>
+    <!-- 6-KPI Dashboard Overview -->
+    <div class="partner-kpi-grid">
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Today's Poojas</span>
+            <strong class="kpi-val" style="color:var(--success);">{{ '%02d'|format(today_count) }}</strong>
+        </div>
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Tomorrow</span>
+            <strong class="kpi-val" style="color:#1565C0;">{{ '%02d'|format(tomorrow_count) }}</strong>
+        </div>
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Pending</span>
+            <strong class="kpi-val" style="color:var(--primary);">{{ '%02d'|format(pending_count) }}</strong>
+        </div>
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Confirmed</span>
+            <strong class="kpi-val" style="color:var(--maroon);">{{ '%02d'|format(confirmed_count) }}</strong>
+        </div>
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Completed</span>
+            <strong class="kpi-val" style="color:#2E7D32;">{{ '%02d'|format(completed_count) }}</strong>
+        </div>
+        <div class="partner-kpi-card">
+            <span class="kpi-lbl">Total Dhan</span>
+            <strong class="kpi-val" style="color:var(--maroon);">₹{{ "{:,}".format(total_dhan) }}</strong>
+        </div>
+    </div>
+</div>
 
-            {% if not b.is_finished %}
+<!-- Live Daily Auspicious Muhurtham & Rahu Kalam Guard (Exclusive Feature) -->
+<section class="card fade-in" style="padding: 1.25rem 1.45rem; margin: 1.25rem 0 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+        <h3 style="color:var(--maroon); font-size:1.08rem;">🕰️ Today's Panchangam &amp; Muhurtham Guard</h3>
+        <span class="badge badge-gold">Auto-computed for today</span>
+    </div>
+    <div id="priest-muhurtham-banner"></div>
+</section>
+
+<!-- Partner Workspace Shell: Bookings · Dhan Ledger · Muhurtham Slots · Guest Broadcast -->
+<section class="ritual-tools-shell fade-in">
+    <div class="ritual-tabs" role="tablist">
+        <button type="button" class="ritual-tab-btn partner-tab-btn active" onclick="switchPartnerTab('partner-bookings', this)">📅 Puja Bookings ({{ bookings|length }})</button>
+        <button type="button" class="ritual-tab-btn partner-tab-btn" onclick="switchPartnerTab('partner-dhan', this)">💰 Dhan &amp; Dakshina Ledger</button>
+        <button type="button" class="ritual-tab-btn partner-tab-btn" onclick="switchPartnerTab('partner-slots', this)">🗓️ Muhurtham Slots &amp; Travel</button>
+        <button type="button" class="ritual-tab-btn partner-tab-btn" onclick="switchPartnerTab('partner-broadcast', this)">📡 Live Guest Stage Broadcaster</button>
+    </div>
+
+    <!-- TAB 1: Puja Bookings with Filter Pills, Sankalpa Brief, Maps & Teleprompter -->
+    <div id="partner-bookings" class="ritual-tab-panel partner-tab-panel active">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1.1rem;">
+            <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+                <button type="button" class="script-tab-btn booking-filter-pill active" onclick="filterPriestBookings('all', this)">All ({{ bookings|length }})</button>
+                <button type="button" class="script-tab-btn booking-filter-pill" onclick="filterPriestBookings('awaiting', this)">Pending ({{ pending_count }})</button>
+                <button type="button" class="script-tab-btn booking-filter-pill" onclick="filterPriestBookings('confirmed', this)">Confirmed ({{ confirmed_count }})</button>
+                <button type="button" class="script-tab-btn booking-filter-pill" onclick="filterPriestBookings('completed', this)">Completed ({{ completed_count }})</button>
+                <button type="button" class="script-tab-btn booking-filter-pill" onclick="filterPriestBookings('rejected', this)">Cancelled</button>
+            </div>
+            <input type="text" id="priest-booking-search" class="form-control" style="max-width:250px; padding:0.5rem 0.85rem; font-size:0.86rem;" placeholder="Search devotee or ritual..." oninput="filterPriestBookings(document.querySelector('.booking-filter-pill.active')?.textContent.split(' ')[0].toLowerCase().replace('pending','awaiting').replace('cancelled','rejected') || 'all', document.querySelector('.booking-filter-pill.active'))">
+        </div>
+
+        <div class="dashboard-grid">
+            {% for b in bookings %}
+            {% set fstatus = 'completed' if b.is_finished else b.status %}
+            <div class="card priest-booking-item"
+                 data-filter-status="{{ fstatus }}"
+                 data-search-text="{{ b.normal_user.name }} {{ b.ritual }} {{ b.location_address }} {{ b.sankalpa_gotra or '' }}"
+                 style="border-left: 4px solid {% if b.is_finished %}var(--success){% elif b.status == 'confirmed' %}#1565C0{% elif b.status == 'rejected' %}var(--danger){% else %}var(--primary){% endif %};">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.75rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.12rem; color:var(--maroon);">{{ b.ritual }}</h3>
+                        <div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.2rem;">👤 Devotee: <strong>{{ b.normal_user.name }}</strong></div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-family:var(--font-serif); font-weight:700; color:var(--primary); font-size:1.15rem;">₹{{ b.amount|int }}</div>
+                        {% if b.is_finished %}
+                            <span class="badge badge-confirmed">Completed</span>
+                        {% elif b.status == 'confirmed' %}
+                            <span class="badge badge-confirmed">Confirmed</span>
+                        {% elif b.status == 'rejected' %}
+                            <span class="badge badge-rejected">Cancelled</span>
+                        {% else %}
+                            <span class="badge badge-awaiting">Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.65; margin-bottom:0.85rem;">
+                    <div>📅 <strong>{{ b.date }}</strong></div>
+                    <div>📍 {{ b.location_address }}</div>
+                </div>
+
+                <!-- Exclusive Devotee Sankalpa Brief (Not in competitor app!) -->
+                <div style="background:#FFF8EB; border:1px solid rgba(212,175,55,0.45); border-radius:12px; padding:0.7rem 0.85rem; margin-bottom:0.9rem; font-size:0.8rem;">
+                    <div style="font-weight:700; color:var(--maroon); margin-bottom:0.2rem;">📜 Yajamana Sankalpa Brief</div>
+                    <div style="color:var(--text-main);">
+                        Gotra: <strong>{{ b.sankalpa_gotra or 'Not specified' }}</strong> &bull;
+                        Sutra: <strong>{{ b.sankalpa_sutra or '—' }}</strong> &bull;
+                        Veda: <strong>{{ b.sankalpa_veda or '—' }}</strong>
+                    </div>
+                </div>
+
+                <!-- Quick Tools: Sankalpa Teleprompter & Maps -->
+                <div style="display:flex; gap:0.45rem; margin-bottom:0.85rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-gold btn-sm" style="flex:1;"
+                        onclick='openSankalpaTeleprompter({{ (b.sankalpa_name or b.normal_user.name)|tojson }}, {{ b.ritual|tojson }}, {{ (b.sankalpa_gotra or "")|tojson }}, {{ (b.sankalpa_sutra or "")|tojson }}, {{ (b.sankalpa_veda or "")|tojson }}, {{ b.date|tojson }})'>
+                        📜 Sankalpa Prompt
+                    </button>
+                    <a class="btn btn-outline btn-sm" style="flex:1;" target="_blank" rel="noopener"
+                       href="https://www.google.com/maps/search/?api=1&query={{ b.location_address|urlencode }}">
+                        🗺️ Directions
+                    </a>
+                </div>
+
+                <!-- Existing Action Controls (100% preserved routes) -->
+                {% if b.status == 'awaiting' %}
+                <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+                    <button type="submit" name="action" value="accept" class="btn btn-primary btn-sm">✓ Accept</button>
+                    <button type="submit" name="action" value="reject" class="btn btn-ghost btn-sm" style="color:var(--danger);">✕ Decline</button>
+                </form>
+                {% elif b.status == 'confirmed' and not b.is_finished %}
                 <form method="POST" action="{{ url_for('track_booking', booking_id=b.id) }}">
                     {% if b.tracking_status == 'not_started' %}
-                        <button type="submit" name="tracking_action" value="start" class="btn btn-primary" style="width: 100%; margin-bottom: 0.5rem;">
-                            🚀 Start Journey
+                        <button type="submit" name="tracking_action" value="start" class="btn btn-primary btn-sm" style="width: 100%; margin-bottom: 0.45rem;">
+                            🚀 Start Journey (Live GPS)
                         </button>
-                        <button type="button" class="btn btn-ghost" style="width: 100%; color: var(--danger);" onclick="confirmReject('{{ b.id }}')">
+                        <button type="button" class="btn btn-ghost btn-sm" style="width: 100%; color: var(--danger);" onclick="confirmReject('{{ b.id }}')">
                             Cancel Gig
                         </button>
                     {% elif b.tracking_status == 'started' %}
-                        <button type="submit" name="tracking_action" value="reached" class="btn btn-primary" style="width: 100%;">
-                            📍 I have Reached
+                        <button type="submit" name="tracking_action" value="reached" class="btn btn-primary btn-sm" style="width: 100%;">
+                            📍 Mark as Reached
                         </button>
                     {% elif b.tracking_status == 'reached' %}
-                        <div class="form-group" style="margin-bottom: 0.5rem;">
-                            <input type="text" name="otp" class="form-control" placeholder="Enter OTP from Client" required>
+                        <div class="form-group" style="margin-bottom: 0.45rem;">
+                            <input type="text" name="otp" class="form-control" placeholder="Enter 4-digit OTP from Devotee" required>
                         </div>
-                        <button type="submit" name="tracking_action" value="verify_otp" class="btn btn-primary" style="width: 100%;">
-                            ✨ Verify & Start Ritual
+                        <button type="submit" name="tracking_action" value="verify_otp" class="btn btn-primary btn-sm" style="width: 100%;">
+                            ✨ Verify OTP &amp; Begin Ritual
                         </button>
+                    {% elif b.tracking_status == 'verified' %}
+                        <div class="alert success" style="margin:0; padding:0.7rem; font-size:0.85rem;">🪔 Ritual Verified &amp; In Progress</div>
                     {% endif %}
                 </form>
-            {% elif b.tracking_status == 'verified' and not b.is_finished %}
-                <div class="alert success" style="margin: 0; padding: 1rem; font-size: 0.9rem;">
-                    🪔 Ritual in Progress...
-                </div>
-            {% else %}
-                <div class="alert success" style="margin: 0; padding: 1rem; font-size: 0.9rem;">
-                    ✅ Completed
-                </div>
-            {% endif %}
-        </div>
-        {% else %}
-        <div class="card glass" style="text-align: center; padding: 2rem;">
-            <p style="color: var(--text-muted);">No upcoming gigs.</p>
-        </div>
-        {% endfor %}
-    </div>
-
-    <!-- History -->
-    <div class="fade-in" style="animation-delay: 0.3s;">
-        <h2 class="column-header" style="color: var(--accent);">Recent History</h2>
-        {% for b in bookings if b.status in ['rejected', 'confirmed'] and (b.is_finished or b.status == 'rejected') %}
-        <div class="card glass" style="margin-bottom: 1rem; opacity: 0.7;">
-            <div style="display: flex; justify-content: space-between;">
-                <strong style="font-size: 0.9rem;">{{ b.normal_user.name }}</strong>
-                {% if b.status == 'rejected' %}
-                    <span class="badge badge-rejected">Cancelled</span>
-                {% else %}
-                    <span class="badge badge-confirmed">Finished</span>
+                {% elif b.is_finished %}
+                    <div class="alert success" style="margin:0; padding:0.7rem; font-size:0.84rem;">✅ Completed{% if b.rating %} · Rated {{ b.rating }}★{% endif %}</div>
                 {% endif %}
             </div>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
-                {{ b.ritual }} | {{ b.date }}
-            </p>
+            {% endfor %}
         </div>
-        {% else %}
-        <div class="card glass" style="text-align: center; padding: 2rem;">
-            <p style="color: var(--text-muted);">No history yet.</p>
+
+        <div id="priest-bookings-empty" class="card" style="text-align:center; padding:2rem; display:{% if bookings|length == 0 %}block{% else %}none{% endif %};">
+            <p style="color:var(--text-muted);">No bookings match this filter yet.</p>
         </div>
-        {% endfor %}
+    </div>
+
+    <!-- TAB 2: Dhan & Dakshina Ledger (Surpassing Competitor's Dhan Screen) -->
+    <div id="partner-dhan" class="ritual-tab-panel partner-tab-panel">
+        <div class="dhan-summary-banner">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.1rem;">
+                <div>
+                    <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.1em; color:#F4C430; font-weight:700;">Total Dakshina &amp; Dhan Summary</div>
+                    <h2 style="color:#FFFDF7; font-size:1.85rem; margin-top:0.2rem;">₹{{ "{:,}".format(total_dhan) }}</h2>
+                </div>
+                <button type="button" class="btn btn-gold btn-sm" onclick="exportDhanStatementCsv()">📥 Export CSV Statement</button>
+            </div>
+            <div class="dhan-metrics-3">
+                <div class="dhan-metric-box">
+                    <span>🪔 Puja Dakshina</span>
+                    <strong>₹{{ "{:,}".format(puja_dhan_total) }}</strong>
+                </div>
+                <div class="dhan-metric-box">
+                    <span>🚗 Conveyance (₹{{ conveyance_rate }}/gig)</span>
+                    <strong>₹{{ "{:,}".format(conveyance_total) }}</strong>
+                </div>
+                <div class="dhan-metric-box">
+                    <span>🙏 Completed Rituals</span>
+                    <strong>{{ completed_count }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:1.25rem; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.88rem; background:#FFFFFF; border-radius:14px; overflow:hidden; border:1px solid rgba(212,175,55,0.4);">
+                <thead>
+                    <tr style="background:rgba(74,14,14,0.08); color:var(--maroon); text-align:left;">
+                        <th style="padding:0.75rem;">Ritual &amp; Devotee</th>
+                        <th style="padding:0.75rem;">Date</th>
+                        <th style="padding:0.75rem;">Puja Dhan</th>
+                        <th style="padding:0.75rem;">Travel</th>
+                        <th style="padding:0.75rem;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    {% set row_travel = conveyance_rate if b.is_finished else 0 %}
+                    <tr class="dhan-ledger-row"
+                        data-date="{{ b.date }}"
+                        data-devotee="{{ b.normal_user.name }}"
+                        data-ritual="{{ b.ritual }}"
+                        data-status="{{ 'Completed' if b.is_finished else b.status }}"
+                        data-puja="{{ b.amount|int }}"
+                        data-travel="{{ row_travel }}"
+                        data-total="{{ b.amount|int + row_travel }}"
+                        style="border-top:1px solid rgba(212,175,55,0.22);">
+                        <td style="padding:0.75rem;"><strong>{{ b.ritual }}</strong><br><span style="font-size:0.78rem; color:var(--text-muted);">{{ b.normal_user.name }}</span></td>
+                        <td style="padding:0.75rem;">{{ b.date }}</td>
+                        <td style="padding:0.75rem; font-weight:700; color:var(--maroon);">₹{{ b.amount|int }}</td>
+                        <td style="padding:0.75rem; color:var(--success); font-weight:600;">₹{{ row_travel }}</td>
+                        <td style="padding:0.75rem;">
+                            {% if b.is_finished %}<span class="badge badge-confirmed">Settled</span>
+                            {% elif b.status == 'confirmed' %}<span class="badge badge-gold">Upcoming</span>
+                            {% elif b.status == 'rejected' %}<span class="badge badge-rejected">Cancelled</span>
+                            {% else %}<span class="badge badge-awaiting">Pending</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="padding:1.5rem; text-align:center; color:var(--text-muted);">No Dakshina transactions recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 3: Muhurtham Slot Availability & Travel Conveyance Settings -->
+    <div id="partner-slots" class="ritual-tab-panel partner-tab-panel">
+        <div class="section-header" style="margin-bottom:1rem;">
+            <div>
+                <h2>Muhurtham Time Slots &amp; Conveyance</h2>
+                <p>Select your daily auspicious ritual windows and travel allowance so devotees book smoothly.</p>
+            </div>
+        </div>
+
+        {% set all_slots = [
+            'Brahma Muhurtham (5:30 - 7:30 AM)',
+            'Morning Pooja (7:30 - 11:00 AM)',
+            'Abhijit Midday (11:30 AM - 1:30 PM)',
+            'Pradosham / Evening (5:00 - 8:00 PM)'
+        ] %}
+        <div class="samagri-grid" style="margin-bottom:1.15rem;">
+            {% for slot in all_slots %}
+            <label class="samagri-item {% if slot in saved_slots %}checked{% endif %}">
+                <span class="samagri-left">
+                    <input type="checkbox" name="priest_slot" value="{{ slot }}" {% if slot in saved_slots %}checked{% endif %}>
+                    <span class="samagri-name">{{ slot }}</span>
+                </span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <div class="form-group" style="max-width:300px;">
+            <label for="priest-conveyance-input">Standard Conveyance / Travel Allowance (₹)</label>
+            <input type="number" id="priest-conveyance-input" class="form-control" value="{{ conveyance_rate }}" min="0" step="50">
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="savePriestSlots()">💾 Save Slots &amp; Conveyance</button>
+    </div>
+
+    <!-- TAB 4: Live Guest Ritual Stage Broadcaster -->
+    <div id="partner-broadcast" class="ritual-tab-panel partner-tab-panel">
+        <div class="qr-guest-card" style="max-width:560px; margin:0 auto;">
+            <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.12em; color:#F4C430; font-weight:700;">
+                <span class="live-dot"></span>Acharya Live Ritual Broadcaster
+            </div>
+            <h3 style="color:#FFFDF7; margin:0.4rem 0;">Guide Every Guest in Real Time</h3>
+            <p style="font-size:0.86rem; color:rgba(255,250,238,0.82); margin-bottom:1rem;">Tap Next Stage as you progress through the Pooja—guests viewing the QR explainer stay engaged in English &amp; Tamil.</p>
+
+            <div class="live-stage-banner" style="text-align:center;">
+                <div style="font-size:0.75rem; color:#F4C430; text-transform:uppercase;">Currently Broadcasting</div>
+                <div id="priest-broadcast-stage" style="font-family:var(--font-serif); font-size:1.2rem; color:#FFFDF7; margin-top:0.35rem;">Stage 1/7 · Achamanam &amp; Pranayamam</div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; margin-top:1rem;">
+                <button type="button" class="btn btn-ghost" style="flex:1; color:#FFFDF7; border-color:rgba(244,196,48,0.45);" onclick="advancePriestBroadcast(-1)">&larr; Prev Stage</button>
+                <button type="button" class="btn btn-gold" style="flex:1;" onclick="advancePriestBroadcast(1)">Next Stage &rarr;</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Sankalpa Teleprompter Modal -->
+<div class="modal-overlay" id="sankalpa-teleprompter-modal">
+    <div class="modal fade-in" style="max-width: 560px;">
+        <div class="modal-header">
+            <h3>📜 Acharya Sankalpa Teleprompter</h3>
+            <button class="close-modal" onclick="document.getElementById('sankalpa-teleprompter-modal').classList.remove('active')">×</button>
+        </div>
+        <div id="teleprompter-body" style="padding: 1.5rem;"></div>
     </div>
 </div>
 
 <form id="hidden-reject-form" method="POST" style="display:none;">
     <input type="hidden" name="action" value="reject">
 </form>
-
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/priest_studio.js') }}"></script>
 <script>
     function confirmReject(bookingId) {
-        if(confirm("Are you sure you want to cancel this gig?")) {
+        if (confirm("Are you sure you want to cancel this gig?")) {
             var form = document.getElementById('hidden-reject-form');
             form.action = "{{ url_for('update_booking_status', booking_id=0) }}".replace('0', bookingId);
             form.submit();
@@ -172,4 +368,3 @@
     });
 </script>
 {% endblock %}
-

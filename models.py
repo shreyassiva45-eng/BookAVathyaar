@@ -20,6 +20,9 @@ class User(UserMixin, db.Model):
     # Priest Specific
     sampradaya = db.Column(db.String(50), nullable=True)
     languages = db.Column(db.String(200), nullable=True)
+    is_available = db.Column(db.Boolean, default=True)
+    conveyance_fee = db.Column(db.Float, default=300.0)
+    available_slots = db.Column(db.Text, nullable=True)
     functions_rituals = db.Column(db.Text) # JSON list or comma separated list string for simplicity
     
 class Booking(db.Model):

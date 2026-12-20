@@ -1,9 +1,10 @@
-const CACHE_NAME = 'purohit-cache-v4';
+const CACHE_NAME = 'purohit-cache-v5';
 const ASSETS_TO_CACHE = [
   '/',
-  '/static/css/style.css?v=4',
+  '/static/css/style.css?v=5',
   '/static/images/logo.png',
-  '/static/js/splash.js'
+  '/static/js/splash.js',
+  '/static/js/razorpay_mock.js'
 ];
 
 self.addEventListener('install', (event) => {

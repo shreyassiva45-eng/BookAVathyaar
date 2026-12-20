@@ -517,18 +517,30 @@
                     <strong style="color:#FF6B00; font-size:1.2rem;">₹${grandTotal.toLocaleString('en-IN')}</strong>
                 </div>
             </div>
-            <button type="button" class="btn btn-primary" style="width:100%; margin-top:1rem;" onclick="confirmSamagriPreviewOrder(${missing.length}, ${grandTotal})">
-                Confirm Quick-Commerce Preview Order
+            <button type="button" class="btn btn-primary" style="width:100%; margin-top:1rem;" onclick="confirmSamagriPreviewOrder('${key.replace(/'/g, "\\'")}', ${missing.length}, ${subtotal}, ${delivery}, ${grandTotal})">
+                💳 Pay ₹${grandTotal.toLocaleString('en-IN')} via Razorpay
             </button>
         `;
         modal.classList.add('active');
     };
 
-    window.confirmSamagriPreviewOrder = function (count, total) {
+    window.confirmSamagriPreviewOrder = function (poojaKey, count, subtotal, delivery, total) {
         const modal = document.getElementById('samagri-cart-modal');
         if (modal) modal.classList.remove('active');
-        if (window.showTempleToast) {
-            window.showTempleToast(`Order preview confirmed: ${count} samagri items (₹${total}) queued for express dispatch!`);
+        if (window.openRazorpayMock) {
+            window.openRazorpayMock({
+                title: 'Samagri Express Order',
+                subtitle: `${poojaKey} · ${count} Missing Items`,
+                amount: total,
+                breakdown: `<strong>Order Breakdown:</strong> ${count} Samagri items (₹${Number(subtotal).toLocaleString('en-IN')}) + Express Delivery (${delivery === 0 ? 'FREE' : '₹' + delivery})`,
+                onSuccess: function (receipt) {
+                    if (window.showTempleToast) {
+                        window.showTempleToast(`Samagri paid via Razorpay (${receipt.paymentId})! ${count} items queued for express dispatch.`);
+                    }
+                }
+            });
+        } else if (window.showTempleToast) {
+            window.showTempleToast(`Order confirmed: ${count} samagri items (₹${total}).`);
         }
     };
 
@@ -633,10 +645,27 @@
         const totalEl = document.getElementById('dakshina-total');
         const mainAmtEl = document.getElementById('dakshina-main-amt');
         const asstAmtEl = document.getElementById('dakshina-asst-amt');
-        const total = totalEl ? totalEl.value : '2100';
+        const total = Math.max(101, Number(totalEl ? totalEl.value : 2100) || 2100);
         const mainAmt = mainAmtEl ? mainAmtEl.textContent : '₹1,575';
         const asstAmt = asstAmtEl ? asstAmtEl.textContent : '₹525';
-        if (window.showTempleToast) {
+
+        const bookingToolsModal = document.getElementById('booking-tools-modal');
+        if (bookingToolsModal) bookingToolsModal.classList.remove('active');
+
+        if (window.openRazorpayMock) {
+            window.openRazorpayMock({
+                title: 'Digital Thambulam & Dakshina',
+                subtitle: 'Split Settlement · Main Vathyaar & Assistant',
+                amount: total,
+                breakdown: `<strong>Sacred Dakshina Split:</strong><br>🙏 Main Vathyaar: <strong>${mainAmt}</strong> &nbsp;&bull;&nbsp; 🪷 Assistant: <strong>${asstAmt}</strong>`,
+                onSuccess: function (receipt) {
+                    if (window.showTempleToast) {
+                        window.showTempleToast(`Digital Thambulam paid (${receipt.paymentId})! ${mainAmt} to Main Vathyaar & ${asstAmt} to Assistant.`);
+                    }
+                    if (window.renderRecentRazorpayReceipts) window.renderRecentRazorpayReceipts();
+                }
+            });
+        } else if (window.showTempleToast) {
             window.showTempleToast(`Digital Thambulam sent! ${mainAmt} to Main Vathyaar & ${asstAmt} to Assistant (Total ₹${total}).`);
         }
     };

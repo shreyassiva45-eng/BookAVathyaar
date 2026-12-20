@@ -264,11 +264,12 @@ def book_priest(priest_id):
     ritual = request.form.get('ritual')
     address = request.form.get('address')
     amount = float(request.form.get('amount', '1000')) # Mock amount
-    # Sankalpa details from booking form
+    # Sankalpa details & Razorpay mock payment ID from booking form
     sankalpa_gotra = request.form.get('sankalpa_gotra')
     sankalpa_sutra = request.form.get('sankalpa_sutra')
     sankalpa_veda = request.form.get('sankalpa_veda')
     sankalpa_name = request.form.get('sankalpa_name')
+    payment_id = (request.form.get('payment_id') or '').strip() or f"pay_Rzp{random.randint(100000, 999999)}"
     
     # Validate date is not in the past
     try:
@@ -297,11 +298,12 @@ def book_priest(priest_id):
         sankalpa_sutra=sankalpa_sutra,
         sankalpa_veda=sankalpa_veda,
         sankalpa_name=sankalpa_name,
+        payment_id=payment_id,
         status='awaiting'
     )
     db.session.add(booking)
     db.session.commit()
-    flash('Booking request sent successfully!', 'success')
+    flash(f'Booking confirmed & paid via Razorpay ({payment_id})!', 'success')
     return redirect(url_for('my_bookings'))
 
 @app.route('/my_bookings')
@@ -495,6 +497,8 @@ def ensure_schema_columns():
                 db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_veda VARCHAR(50)"))
             if 'sankalpa_name' not in booking_cols:
                 db.session.execute(text("ALTER TABLE booking ADD COLUMN sankalpa_name VARCHAR(100)"))
+            if 'payment_id' not in booking_cols:
+                db.session.execute(text("ALTER TABLE booking ADD COLUMN payment_id VARCHAR(64)"))
 
         db.session.commit()
     except Exception:

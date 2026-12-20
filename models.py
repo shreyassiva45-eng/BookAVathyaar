@@ -48,6 +48,7 @@ class Booking(db.Model):
     sankalpa_sutra = db.Column(db.String(50), nullable=True)
     sankalpa_veda = db.Column(db.String(50), nullable=True)
     sankalpa_name = db.Column(db.String(100), nullable=True)
+    payment_id = db.Column(db.String(64), nullable=True)
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

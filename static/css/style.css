@@ -1696,7 +1696,24 @@ nav .logo:hover {
 }
 
 .razorpay-window {
-    max-width: 420px;
+    max-width: 440px;
+}
+
+.rzp-brand-header {
+    background: linear-gradient(135deg, #0D2B52 0%, #1C4B82 55%, #2B6CB0 100%) !important;
+    border-bottom: 2px solid #F4C430 !important;
+}
+
+.rzp-test-badge {
+    display: inline-block;
+    padding: 0.14rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(244, 196, 48, 0.22);
+    border: 1px solid #F4C430;
+    color: #F4C430;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
 }
 
 .payment-option {

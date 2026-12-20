@@ -23,6 +23,7 @@
             <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
                 <div style="display: flex; gap: 0.5rem;">📅 <span>{{ b.date }}</span></div>
                 <div style="display: flex; gap: 0.5rem;">🕯️ <span>{{ b.ritual }}</span></div>
+                {% if b.payment_id %}<div style="margin-top:0.35rem;"><span class="badge badge-gold">💳 Razorpay: {{ b.payment_id }}</span></div>{% endif %}
             </div>
         </div>
         {% else %}
@@ -45,6 +46,7 @@
             <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">
                 <div style="display: flex; gap: 0.5rem;">📅 <span>{{ b.date }}</span></div>
                 <div style="display: flex; gap: 0.5rem;">🕯️ <span>{{ b.ritual }}</span></div>
+                {% if b.payment_id %}<div style="margin-top:0.35rem;"><span class="badge badge-gold">💳 Razorpay: {{ b.payment_id }}</span></div>{% endif %}
             </div>
 
             <div class="glass" style="padding: 1.1rem; background: rgba(27, 122, 67, 0.06); border-radius: 14px; margin-bottom: 0.85rem;">
@@ -119,6 +121,14 @@
     </div>
 </div>
 
+<!-- Recent Razorpay Payment Receipts -->
+<div class="temple-divider"><span>✦ Recent Razorpay Payment Receipts ✦</span></div>
+<section class="card fade-in" style="padding: 1.35rem; margin-bottom: 1.5rem;">
+    <div id="recent-rzp-receipts">
+        <p style="color:var(--text-muted); font-size:0.9rem;">Completed Razorpay mock payments (Bookings, Samagri Express, Digital Thambulam) will appear here.</p>
+    </div>
+</section>
+
 <!-- Booking Companion Modal: Guest Live Explainer & Digital Thambulam -->
 <div class="modal-overlay" id="booking-tools-modal">
     <div class="modal fade-in" style="max-width: 760px;">
@@ -163,7 +173,7 @@
                         <div class="split-row" style="border-top: 1px dashed rgba(74,14,14,0.15);"><span>Assistant</span><strong id="dakshina-asst-amt">₹525</strong></div>
                     </div>
                     <button type="button" class="btn btn-maroon" style="width:100%; margin-top:0.85rem;" onclick="triggerUpiSplitDakshina()">
-                        Send Digital Thambulam via UPI
+                        💳 Pay Digital Thambulam via Razorpay
                     </button>
                 </div>
             </div>
@@ -280,5 +290,26 @@
         document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
         if (trackInterval) clearInterval(trackInterval);
     }
+
+    window.renderRecentRazorpayReceipts = function () {
+        const el = document.getElementById('recent-rzp-receipts');
+        if (!el || !window.getRazorpayReceipts) return;
+        const list = window.getRazorpayReceipts();
+        if (!list.length) return;
+        el.innerHTML = `<div style="display:grid; gap:0.65rem;">` + list.slice(0, 6).map(r => `
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.75rem 1rem; background:#FFF8EB; border:1px solid rgba(212,175,55,0.45); border-radius:12px;">
+                <div>
+                    <strong style="color:var(--maroon);">${r.title}</strong>
+                    <div style="font-size:0.78rem; color:var(--text-muted);">${r.method} · ${r.timestamp}</div>
+                </div>
+                <div style="text-align:right;">
+                    <strong style="color:var(--primary);">₹${Number(r.amount).toLocaleString('en-IN')}</strong><br>
+                    <span style="font-size:0.74rem; font-family:monospace; color:var(--success);">${r.paymentId}</span>
+                </div>
+            </div>
+        `).join('') + `</div>`;
+    };
+
+    document.addEventListener('DOMContentLoaded', window.renderRecentRazorpayReceipts);
 </script>
 {% endblock %}

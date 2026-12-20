@@ -425,7 +425,7 @@
                 </div>
 
                 <button type="button" class="btn btn-maroon" style="width:100%; margin-top:0.9rem;" onclick="triggerUpiSplitDakshina()">
-                    Offer Digital Thambulam via UPI Split
+                    💳 Offer Digital Thambulam via Razorpay
                 </button>
             </div>
         </div>
@@ -499,10 +499,11 @@
                 <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.35rem;">Estimated Dakshina</div>
                 <div id="display-amount" style="font-family: var(--font-serif); font-size: 1.9rem; font-weight: 700; color: var(--maroon);">₹0.00</div>
                 <input type="hidden" name="amount" id="hidden-amount" value="0">
+                <input type="hidden" name="payment_id" id="hidden-payment-id" value="">
             </div>
 
             <button type="button" class="btn btn-primary" style="width: 100%; font-size: 1.02rem; padding: 1rem;" onclick="mockRazorpayCheckout()">
-                Head to Checkout
+                💳 Pay with Razorpay &amp; Confirm Booking
             </button>
             <button type="submit" id="actual-submit-btn" style="display: none;"></button>
         </form>
@@ -540,64 +541,12 @@
         </div>
     </div>
 </div>
-
-<!-- Booking Modal Step 2: Razorpay Mock Checkout -->
-<div class="razorpay-mock-overlay" id="razorpay-modal">
-    <div class="razorpay-window fade-in">
-        <div class="razorpay-header">
-            <div>
-                <h4 style="margin:0;">BookAVathyaar Checkout</h4>
-                <small id="razorpay-amount" style="font-size: 1.05rem; font-weight: 600; color: #FFFDF7;"></small>
-            </div>
-            <button class="close-modal" onclick="closeRazorpay()">&times;</button>
-        </div>
-        <div class="razorpay-body" style="background: #FFFDF7; color: var(--text-main);">
-            <p style="font-weight:700; margin-bottom:1.1rem; font-size:0.78rem; color: var(--text-muted); letter-spacing: 1px;">PAYMENT METHODS</p>
-
-            <div class="payment-option" id="opt-online" onclick="selectPayment('online')">
-                <div style="background:#FFF6E0; padding: 1.1rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
-                    <div style="font-size: 1.5rem;">📱</div>
-                    <div>
-                        <div style="font-weight:700; font-size: 0.96rem; color: var(--maroon);">UPI / Netbanking</div>
-                        <small style="color: var(--text-muted);">Google Pay, PhonePe, BHIM UPI</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="payment-option" id="opt-card" onclick="selectPayment('card')" style="margin-top: 0.85rem;">
-                <div style="background:#FFF6E0; padding: 1.1rem; display: flex; align-items: center; gap: 1rem; width: 100%;">
-                    <div style="font-size: 1.5rem;">💳</div>
-                    <div>
-                        <div style="font-weight:700; font-size: 0.96rem; color: var(--maroon);">Card Payment (Credit/Debit)</div>
-                        <small style="color: var(--text-muted);">Visa, Mastercard, RuPay</small>
-                    </div>
-                </div>
-            </div>
-
-            <div id="card-form" class="card-details-form" style="padding: 0 0.25rem;">
-                <div class="form-group" style="margin-bottom:0.75rem;">
-                    <input type="text" placeholder="Card Number" class="form-control">
-                </div>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
-                    <input type="text" placeholder="MM/YY" class="form-control">
-                    <input type="password" placeholder="CVV" class="form-control">
-                </div>
-            </div>
-
-            <button class="razorpay-btn" id="pay-btn" onclick="processPayment()" style="margin-top: 1.5rem;">Pay Now</button>
-            <p style="text-align:center; margin-top:1rem; font-size:0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">
-                Secured by Razorpay 🛡️
-            </p>
-        </div>
-    </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/ritual_tools.js') }}"></script>
 <script src="{{ url_for('static', filename='js/priest_studio.js') }}"></script>
 <script>
-    let selectedPayment = null;
     let currentPriestServices = [];
 
     function openBookingModal(priestId, priestName, servicesJson) {
@@ -656,11 +605,6 @@
             const amt = Number(service.amount);
             display.innerText = '₹' + amt.toLocaleString('en-IN');
             hidden.value = amt;
-
-            document.querySelectorAll('.razorpay-header small, #pay-btn').forEach(el => {
-                if (el.id === 'pay-btn') el.innerText = `Pay ₹${amt.toLocaleString('en-IN')}`;
-                else el.innerText = `₹${amt.toLocaleString('en-IN')}`;
-            });
         } else {
             error.style.display = 'block';
             display.innerText = '₹0.00';
@@ -689,12 +633,23 @@
             return;
         }
 
-        document.getElementById('booking-modal').classList.remove('active');
-        document.getElementById('razorpay-modal').classList.add('active');
-    }
+        const priestName = document.getElementById('modal-priest-name').innerText;
+        const amt = Number(document.getElementById('hidden-amount').value || service.amount || 0);
+        const dateVal = document.getElementById('ritual-date').value;
 
-    function closeRazorpay() {
-        document.getElementById('razorpay-modal').classList.remove('active');
+        document.getElementById('booking-modal').classList.remove('active');
+        window.openRazorpayMock({
+            title: service.name,
+            subtitle: `Vathyaar Booking · Acharya ${priestName}`,
+            amount: amt,
+            breakdown: `<strong>Ritual:</strong> ${service.name}<br><strong>Date:</strong> ${dateVal || 'Scheduled'} &nbsp;&bull;&nbsp; <strong>Vathyaar:</strong> ${priestName}`,
+            autoProceed: true,
+            onSuccess: function (receipt) {
+                const pidInput = document.getElementById('hidden-payment-id');
+                if (pidInput) pidInput.value = receipt.paymentId;
+                document.getElementById('actual-submit-btn').click();
+            }
+        });
     }
 
     function togglePoojaAccordion() {
@@ -743,63 +698,6 @@
         params.set('sutra', sutra);
         params.set('gotra', gotra);
         window.location.href = '{{ url_for("normal_dashboard") }}' + '?' + params.toString();
-    }
-
-    function selectPayment(type) {
-        selectedPayment = type;
-        document.getElementById('opt-online').classList.remove('active');
-        document.getElementById('opt-card').classList.remove('active');
-        document.getElementById('card-form').classList.remove('active');
-
-        const payBtn = document.getElementById('pay-btn');
-
-        if (type === 'online') {
-            document.getElementById('opt-online').classList.add('active');
-            payBtn.innerText = "Pay via UPI App";
-        } else {
-            document.getElementById('opt-card').classList.add('active');
-            document.getElementById('card-form').classList.add('active');
-            payBtn.innerText = "Complete Card Payment";
-        }
-    }
-
-    function processPayment() {
-        if (!selectedPayment) {
-            alert('Please select a payment method');
-            return;
-        }
-
-        const btn = document.getElementById('pay-btn');
-        if (selectedPayment === 'card') {
-            const cardNo = document.querySelector('#card-form input[placeholder="Card Number"]').value;
-            const expiry = document.querySelector('#card-form input[placeholder="MM/YY"]').value;
-            const cvv = document.querySelector('#card-form input[placeholder="CVV"]').value;
-
-            if (cardNo.length < 16 || !expiry.includes('/') || cvv.length < 3) {
-                alert("Please enter valid card details (16-digit card, MM/YY, 3-digit CVV)");
-                return;
-            }
-        }
-
-        btn.disabled = true;
-
-        if (selectedPayment === 'online') {
-            btn.innerText = 'Redirecting to UPI App...';
-            setTimeout(() => {
-                btn.innerText = 'Payment Success! ✅';
-                setTimeout(() => {
-                    document.getElementById('actual-submit-btn').click();
-                }, 1000);
-            }, 1500);
-        } else {
-            btn.innerText = 'Authorizing Card...';
-            setTimeout(() => {
-                btn.innerText = 'Payment Success! ✅';
-                setTimeout(() => {
-                    document.getElementById('actual-submit-btn').click();
-                }, 1000);
-            }, 1500);
-        }
     }
 
     function findNearestPriests() {

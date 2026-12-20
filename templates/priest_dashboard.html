@@ -244,7 +244,11 @@
                         data-travel="{{ row_travel }}"
                         data-total="{{ b.amount|int + row_travel }}"
                         style="border-top:1px solid rgba(212,175,55,0.22);">
-                        <td style="padding:0.75rem;"><strong>{{ b.ritual }}</strong><br><span style="font-size:0.78rem; color:var(--text-muted);">{{ b.normal_user.name }}</span></td>
+                        <td style="padding:0.75rem;">
+                            <strong>{{ b.ritual }}</strong><br>
+                            <span style="font-size:0.78rem; color:var(--text-muted);">{{ b.normal_user.name }}</span>
+                            {% if b.payment_id %}<br><span style="font-size:0.72rem; font-family:monospace; color:var(--success);">{{ b.payment_id }}</span>{% endif %}
+                        </td>
                         <td style="padding:0.75rem;">{{ b.date }}</td>
                         <td style="padding:0.75rem; font-weight:700; color:var(--maroon);">₹{{ b.amount|int }}</td>
                         <td style="padding:0.75rem; color:var(--success); font-weight:600;">₹{{ row_travel }}</td>
